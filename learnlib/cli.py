@@ -13,12 +13,12 @@ import os
 import sys
 import traceback
 
-from . import catalogue, contract, describe, serve, store
+from . import catalogue, contract, describe, intake, serve, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake")
 
 
 class Unreadable(Exception):
@@ -53,6 +53,11 @@ def parser():
     many.add_argument("--limit")
     gap = sub.add_parser("gaps", parents=[common], help="libraries with no lesson, lessons with no proposal")
     gap.add_argument("--limit")
+    take = sub.add_parser("intake", parents=[common], help="store improvement/1 files as lessons (needs --data)")
+    take.add_argument("files", nargs="*", metavar="FILE")
+    take.add_argument("--severity")
+    take.add_argument("--priority")
+    take.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
     return top
 
 
@@ -122,6 +127,18 @@ def main(argv=None):
             for note in library.folder_notes() + extra:
                 print(f"learn: note: {note}", file=sys.stderr)
             return 3 if incomplete else 0
+        if command == "intake":
+            document, code = intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
+            if document["ok"]:
+                document["notes"] = document["notes"] + extra
+            if as_json:
+                _emit(dumps(document))
+            elif document["ok"]:
+                _emit(text_of(document))
+            else:
+                for said in [document["error"]["message"], *document["error"]["problems"]]:
+                    print(f"learn: {said}", file=sys.stderr)
+            return code
         arguments = {"id": getattr(args, "id", None), "section": getattr(args, "section", None),
                      "phase": getattr(args, "phase", None), "library": getattr(args, "library", None),
                      "state": getattr(args, "state", None), "query": getattr(args, "query", None),

@@ -253,10 +253,10 @@ class Describe(unittest.TestCase):
     def test_what_it_says(self):
         _, found, _ = run_json(["describe"])
         self.assertEqual((found["library"], found["contract"]), ("learn", 1))
-        self.assertEqual([c["name"] for c in found["commands"]], ["describe", "catalogue", "get", "list", "gaps"])
+        self.assertEqual([c["name"] for c in found["commands"]], ["describe", "catalogue", "get", "list", "gaps", "intake"])
         self.assertEqual([t["name"] for t in found["tools"]], ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list"])
         self.assertEqual([w["word"] for w in found["vocab"]["status"]], ["skeleton", "drafted", "reviewed", "tested"])
-        self.assertEqual(found["vocab"]["action_effect"], ["read-only"])
+        self.assertEqual(found["vocab"]["action_effect"], ["read-only", "changes"])
         self.assertEqual(found["vocab"]["gates"], ["none", "approve", "two-person"])
         self.assertEqual(sorted(found["exit"]), ["0", "1", "2", "3"])
         for name in ("library-answer/1", "library-describe/1", "library-catalogue/1", "learn-lesson/1", "learn-analysis/1",

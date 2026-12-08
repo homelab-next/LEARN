@@ -29,13 +29,19 @@ SCHEMAS = {
 }
 
 COMMANDS = (
-    {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "example": ["describe", "--json"]},
-    {"name": "catalogue", "emits": contract.CATALOGUE, "arguments": [], "example": ["catalogue", "--json"]},
-    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section"],
+    {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "action_effect": "read-only",
+     "example": ["describe", "--json"]},
+    {"name": "catalogue", "emits": contract.CATALOGUE, "arguments": [], "action_effect": "read-only",
+     "example": ["catalogue", "--json"]},
+    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section"], "action_effect": "read-only",
      "example": ["get", "LRN-0004", "--json"], "unknown": ["get", "LRN-9999", "--json"]},
     {"name": "list", "emits": contract.ANSWER, "arguments": ["phase", "library", "state", "query", "limit"],
-     "example": ["list", "--state", "proposed", "--json"]},
-    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit"], "example": ["gaps", "--json"]},
+     "action_effect": "read-only", "example": ["list", "--state", "proposed", "--json"]},
+    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit"], "action_effect": "read-only",
+     "example": ["gaps", "--json"]},
+    # without --data these two write nothing: they say what they would do (the example reads the shipped examples)
+    {"name": "intake", "emits": contract.ANSWER, "arguments": ["files", "severity", "priority", "date"],
+     "action_effect": "changes", "example": ["intake", "--date", "2026-01-02", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as (a find is a list with a query)
@@ -57,8 +63,8 @@ def build():
             "standings": list(STANDINGS),
             "sections": {kind: list(names) for kind, names in SECTIONS.items()},
             "kinds": ["lesson", "proposal", "analysis", "decision"],
-            # nothing in these slices changes a system
-            "action_effect": ["read-only"],
+            # `changes` writes a record under --data; nothing changes a system
+            "action_effect": ["read-only", "changes"],
             "gates": list(GATES),
             "severity": list(SEVERITIES),
             "priority": list(PRIORITIES),

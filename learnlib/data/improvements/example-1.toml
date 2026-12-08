@@ -1,0 +1,18 @@
+# An invented improvement/1 record, for trying `learn intake` (a dry run without --data).
+schema = "improvement/1"
+id = "IMP-0001"
+author = "A. Analyst"
+library = "hunt"
+kind = "detection-gap"
+phase = "hunt"
+subject = "T1003.001 hunt plan misses a renamed credential dumper"
+plan_sha256 = "440f716638077dce0d0d179015aa86e8cace5d6ee189f5e070aa818849ea06c2"
+steps = ["The plan's steps were followed."]
+ledger = [1]
+evidence = ["a renamed copy ran for two days"]
+lessons = "The hunt looked for the tool by its file name only, so a renamed copy passed unseen."
+lacked = "A step that looks at what the process does, not what it is called."
+
+[[proposal]]
+library = "hunt"
+change = "Add a step that looks at the process's behaviour, not only its file name."

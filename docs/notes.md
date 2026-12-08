@@ -80,3 +80,47 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     `hunt | sh` is screened. A test holds that those wordings are clean even without the pin.
 27. **A withheld text changes no exit code.** It is shown as `[withheld: <class>]` and the answer's notes say
     `withheld: <field> of <ID> (<class>)`, like a cut; the exit stays what the records and folder make it.
+
+### Stage B, task 8: intake
+
+28. **Stored text is clean; the screen acts when it is shown.** Intake stores each text as the one-line reading gives it (no control
+    or format character: L35), cut at 1000 characters, lists at 100 entries. Where the reading took a hidden character out, the
+    lesson says so in a gap note (`<field>: invisible or control characters were removed`), since the stored text can no longer
+    show it; a zero-width character in `library` therefore reads as the known token, with that note. A homoglyph name stays an
+    unknown library.
+29. **Without `--data`, intake and `analyse` write nothing.** The data folder is optional in the design's command line, and writing
+    into the shipped examples would be wrong, so the commands run as a dry run over the examples (`written: false`, a note, the
+    IDs are those that would be taken). With `--data` the folder must exist; it is never made, only `lessons/` and `analysis/` in
+    it. This also lets `describe` carry an example of each command that the contract test can run.
+30. **`schema` missing is unreadable.** Design 2.1 says "set to something other than improvement/1"; a table that does not say
+    it is `improvement/1` at all (absent, or not a text) is read as that third case, since it is not that record. A TOML parse
+    that gives a non-table cannot happen (tomllib always gives one) and is still checked.
+31. **The known kinds and phases** are those of the record CLEAR writes today: kinds `plan-defect`, `order-defect`,
+    `procedure-defect`, `detection-gap`, `control-gap`, `comms-gap`; phases `hunt`, `clear`, `harden`, `assess`, `other` (point 7
+    said no list was defined; 2.2 needs one to say "unknown"). The invented examples use other kinds, so under root-cause they
+    group as `other`. A token is known when its folded, one-line form is in the list.
+32. **`content_hash`** is the SHA-256 of the canonical JSON of the lesson's source fields as stored (`source_id`, `author`,
+    `library`, `kind`, `phase`, `subject`, `plan_sha256`, `steps`, `ledger`, `evidence`, `lessons`, `lacked`, `source_proposals`),
+    so L05 and L40 recompute from the stored lesson alone. The same content in another TOML layout, or given again with another
+    `--severity`, is a duplicate. A hash of the raw file would have changed with every comment.
+33. **Odd types.** Absent, wrong-typed or blank (after the reading) required texts are `required field missing: <field>` or
+    `wrong type: <field> is not a text, read as missing` with the field stored as empty; a list that is not a list is
+    `wrong type: <f> is not a list, read as empty`; a list's unusable entries (not a text or a whole number of at least 1, or
+    blank) are left out and counted in one note; `plan_sha256` that is not 64 lower-case hex is read as naming no plan; a
+    `proposal` that is not a list of tables, or a row without a text `library` and `change`, is left out. The notes "names no
+    plan", "cites no step...", "proposes no change..." are said whenever the stored field is empty, whatever the reason.
+    A stated default is a row of `defaults` for severity, priority, an unknown phase and an unknown library.
+34. **A cut makes exit 3 and a gap does not.** Gaps are the content of a lesson (as in point 10), so a lesson full of gap notes
+    exits 0; a cut (files, list entries, text, gap notes beyond 20) is counted in the answer and the lesson, `cut: true`, exit 3.
+    The "stale plan" note of 2.2 is never made at intake: nothing here reads a plan to compare with.
+35. **Files.** Besides the three cases, a file is left out and named when it is not there, is larger than 1 MiB (the store's
+    limit), is a symbolic link (never followed) or is not a regular file (a folder, a pipe). A file is named by its base name,
+    screened, with its position (`file 2 (b.toml): ...`), never by its path. A leading byte order mark is accepted. No file
+    given is exit 0 with a note. Files are sorted by name before the cut at 100 and before IDs are given.
+36. **Refusals.** A bad `--severity`, `--priority` or `--date` (a real calendar date) is exit 2 `bad-input` and nothing is read; two
+    stored lesson files with one ID are exit 1 `rejected` before anything is written; a `lessons` that is a link or a file is
+    refused; a write that fails is exit 1 (the records written before it stay, are named, and no half record or temporary file
+    is left). Writing is a temporary file in the folder, fsync, then a hard link (which cannot overwrite), with a rename where
+    links are not supported; a number found taken since the folder was read is skipped.
+37. **Every row of `describe` has an `action_effect`**: `intake` and `analyse` are `changes`, the rest `read-only`; the
+    vocabulary lists both words. The family contract test runs the examples without `--data`, hence point 29.

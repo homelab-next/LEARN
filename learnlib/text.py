@@ -5,6 +5,7 @@ text that plainly is a trap is shown as `[withheld: <class>]`. The screen is for
 library ships is pinned there and never withheld.
 """
 
+import datetime
 import hashlib
 import re
 import unicodedata
@@ -19,6 +20,17 @@ _FORM = re.compile(r"x-[0-9a-f]{16}")
 def record_id(prefix):
     """The pattern of the IDs of a kind: `LRN-` and four digits or more (design 10, L01 to L04)."""
     return re.compile(prefix + r"-[0-9]{4,}")
+
+
+def is_date(value):
+    """A real calendar date written YYYY-MM-DD (design 10, L22)."""
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+        return False
+    try:
+        datetime.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _fold(value):
