@@ -504,24 +504,18 @@ class Answer(Base):
 
 
 class Examples(Base):
-    """The shipped invented examples. They do not lint clean; each disagreement with the design is pinned here and
-    reported in docs/notes.md (the design is judged right in each)."""
+    """The shipped invented examples were written by the library and the checker passes them: no problem and no note."""
 
-    def test_the_examples_disagree_with_the_design_exactly_here(self):
-        problems, notes = lint.check_folder(str(EXAMPLES))
-        got = sorted({(p.split()[0], p.split()[1].rstrip(":")) for p in problems})
-        want = [("L05", f"lessons/LRN-000{n}.json") for n in range(1, 8)]
-        want += [("L43", f"proposals/PRP-000{n}.json") for n in (2, 3, 4, 5)]
-        self.assertEqual(got, sorted(want))
-        self.assertEqual(codes(notes) - {"L09", "L32", "L41", "NOTE"}, set())
+    def test_the_examples_lint_clean(self):
+        self.assertEqual(lint.check_folder(str(EXAMPLES)), ([], []))
 
     def test_the_states_of_the_examples(self):
         s = lint.derive_states(str(EXAMPLES))
         self.assertEqual({k: v for k, v in s.items() if k.startswith("LRN")}, {
-            "LRN-0001": "open", "LRN-0002": "analysed", "LRN-0003": "proposed", "LRN-0004": "accepted-stated",
+            "LRN-0001": "analysed", "LRN-0002": "analysed", "LRN-0003": "proposed", "LRN-0004": "accepted-stated",
             "LRN-0005": "rejected-stated", "LRN-0006": "proposed", "LRN-0007": "proposed"})
         self.assertEqual(s["PRP-0004"], "superseded")
-        self.assertEqual(lint.derive_standings(str(EXAMPLES))["DEC-0005"], "stale")
+        self.assertEqual(set(lint.derive_standings(str(EXAMPLES)).values()), {"counts", "outweighed", "superseded"})
 
 
 if __name__ == "__main__":

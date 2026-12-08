@@ -116,6 +116,7 @@ def _store(library, root, ident, by, found, date):
     if len(body.encode("utf-8")) > FILE_BYTES:
         return _refuse("rejected", "the analysis is too large to be stored as one record", library), None
     try:
+        write.guard(root, [(KINDS["analysis"][0], f"{ident}.json", body)])
         folder = write.folder(root, KINDS["analysis"][0])
         while True:
             try:
@@ -129,10 +130,13 @@ def _store(library, root, ident, by, found, date):
                 for n, row in enumerate(record["clusters"], 1):
                     row["cluster_id"] = f"{ident}-{n:02d}"
                 body = dumps(record)
+    except write.Refused as refused:
+        return _refuse("rejected", "the checker refuses what would be stored, so nothing was stored", library,
+                       refused.problems), None
     except (OSError, write.FolderError):
         return _refuse("rejected", f"{ident} could not be written; nothing was stored", library), None
 
 
-def _refuse(code, message, library):
-    document = contract.failure("analyse", code, message, private=library.private)
+def _refuse(code, message, library, problems=()):
+    document = contract.failure("analyse", code, message, problems=list(problems)[:20], private=library.private)
     return document, contract.exit_of(document)

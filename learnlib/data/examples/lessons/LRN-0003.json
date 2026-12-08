@@ -1,13 +1,15 @@
 {
  "author": "A. Analyst",
- "content_hash": "47685ac534ee1fc9b01ca5458e4826826c6513bd3dc694c1b51a94b8c4c394f8",
+ "content_hash": "0bb579b257d8aff98b091e43212e545422adca8e1c1be17dc78fe9c341955dc9",
  "defaults": [
   "priority: fix (default)"
  ],
  "evidence": [
   "a host kept the weakest level"
  ],
- "gap_notes": [],
+ "gap_notes": [
+  "kind not in the known list, grouped under other"
+ ],
  "id": "LRN-0003",
  "intake_date": "2026-03-02",
  "kind": "missing-control",
@@ -18,14 +20,14 @@
  "lessons": "The baseline did not say which encryption level is the least allowed.",
  "library": "harden",
  "phase": "harden",
- "plan_sha256": "db2e35b00e6f15d3315656573451ea165d843bc063604042a12aeea7de6aee48",
+ "plan_sha256": "49f1e6db2414c7f2566a51e849e762ac60002f85d663a74f3190b1d536195c4c",
  "priority": "fix",
  "schema": "learn-lesson/1",
  "severity": "high",
- "source_id": "example-3",
+ "source_id": "IMP-0003",
  "source_proposals": [
   {
-   "change": "State the least encryption level the baseline allows.",
+   "change": "State the least encryption level that M1042 allows.",
    "library": "harden"
   }
  ],

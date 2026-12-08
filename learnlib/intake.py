@@ -275,7 +275,7 @@ def run(library, root, files, severity, priority, date):
         seen.setdefault(record.fields["content_hash"], record.id)
     number = store.numbers["lesson"]
     rows, notes, stored, cut_notes = [], [], [], False
-    folder = None
+    plan = []
     for position, path in enumerate(ordered, 1):
         name = _name(path)
         row = {"n": position, "file": name, "result": None, "id": None, "of": None, "reason": None, "gaps": 0}
@@ -298,25 +298,36 @@ def run(library, root, files, severity, priority, date):
             row.update(result="duplicate", of=seen[reading.content_hash])
             notes.append(f"file {position} ({name}): duplicate: content hash matches {seen[reading.content_hash]}, not stored")
             continue
-        while True:
-            number += 1
-            ident = f"LRN-{number:04d}"
-            record = lesson(reading, ident, severity, priority, date)
-            if root is None:
-                break
-            try:
-                if folder is None:
-                    folder = write.folder(root, KINDS["lesson"][0])
-                write.once(folder, f"{ident}.json", dumps(record))
-                break
-            except FileExistsError:
-                continue        # the number was taken since the folder was read: the next one is highest plus one
-            except (OSError, write.FolderError):
-                return _refuse("rejected", f"{ident} could not be written, so nothing more was stored; records stored "
-                               f"before it are kept: {', '.join(stored) or 'none'}", library)
+        number += 1
+        ident = f"LRN-{number:04d}"
+        plan.append((row, lesson(reading, ident, severity, priority, date)))
         seen[reading.content_hash] = ident
         stored.append(ident)
         row.update(result="stored" if root is not None else "would-store", id=ident)
+    if root is not None and plan:
+        try:
+            write.guard(root, [(KINDS["lesson"][0], f"{rec['id']}.json", dumps(rec)) for _, rec in plan])
+        except write.Refused as refused:
+            return _refuse("rejected", "the checker refuses what would be stored, so nothing was stored",
+                           library, refused.problems)
+        top, folder, kept = number, None, []
+        for row, record in plan:
+            while True:
+                try:
+                    if folder is None:
+                        folder = write.folder(root, KINDS["lesson"][0])
+                    write.once(folder, f"{record['id']}.json", dumps(record))
+                    break
+                except FileExistsError:
+                    # the number was taken since the folder was read: the next one is highest plus one
+                    top += 1
+                    record["id"] = f"LRN-{top:04d}"
+                    row["id"] = record["id"]
+                    stored[len(kept)] = record["id"]
+                except (OSError, write.FolderError):
+                    return _refuse("rejected", f"{record['id']} could not be written, so nothing more was stored; records "
+                                   f"stored before it are kept: {', '.join(kept) or 'none'}", library)
+            kept.append(record["id"])
     readable = len([row for row in rows if row["result"] != "unreadable"])
     unreadable = len(rows) - readable
     if rows and not readable:
@@ -352,6 +363,6 @@ def _text_form(data):
     return "\n".join(lines)
 
 
-def _refuse(code, message, library):
-    document = contract.failure("intake", code, message, private=library.private)
+def _refuse(code, message, library, problems=()):
+    document = contract.failure("intake", code, message, problems=list(problems)[:20], private=library.private)
     return document, contract.exit_of(document)

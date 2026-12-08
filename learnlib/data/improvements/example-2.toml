@@ -1,0 +1,12 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0002"
+author = "A. Analyst"
+library = "clear"
+kind = "slow-handoff"
+phase = "respond"
+subject = "Containment checklist waits for a manual approval"
+steps = ["The plan's steps were followed."]
+evidence = ["the approval took a day"]
+ledger = [1]
+lessons = "Containment waited a day for an approval nobody was watching for."

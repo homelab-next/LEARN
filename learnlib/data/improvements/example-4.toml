@@ -1,0 +1,17 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0004"
+author = "A. Analyst"
+library = "assess"
+kind = "missing-evidence"
+phase = "assess"
+subject = "Check for stale accounts has no expected evidence"
+plan_sha256 = "bfc5a26e4281f012373d81be131e41b5c3e57409c1a0033080ffcf322f4c0b4d"
+steps = ["The plan's steps were followed."]
+evidence = ["two reviewers asked for different proof"]
+ledger = [1]
+lessons = "The check did not say what evidence shows an account is stale."
+
+[[proposal]]
+library = "assess"
+change = "Name the expected evidence of the stale accounts check."

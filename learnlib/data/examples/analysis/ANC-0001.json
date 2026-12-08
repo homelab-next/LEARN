@@ -7,7 +7,7 @@
    "lesson_ids": [
     "LRN-0004"
    ],
-   "root_cause_text": "assess"
+   "root_cause_text": ""
   },
   {
    "cluster_id": "ANC-0001-02",
@@ -17,7 +17,7 @@
     "LRN-0002",
     "LRN-0006"
    ],
-   "root_cause_text": "clear"
+   "root_cause_text": ""
   },
   {
    "cluster_id": "ANC-0001-03",
@@ -26,17 +26,18 @@
    "lesson_ids": [
     "LRN-0003"
    ],
-   "root_cause_text": "harden"
+   "root_cause_text": ""
   },
   {
    "cluster_id": "ANC-0001-04",
-   "count": 2,
+   "count": 3,
    "key": "hunt",
    "lesson_ids": [
+    "LRN-0001",
     "LRN-0005",
     "LRN-0007"
    ],
-   "root_cause_text": "hunt"
+   "root_cause_text": ""
   }
  ],
  "generated": "2026-03-01",

@@ -239,12 +239,12 @@ class Stale(unittest.TestCase):
 class Dry(unittest.TestCase):
     def test_without_data_nothing_is_written_and_the_id_is_the_one_it_would_take(self):
         code, found, _ = run_json(["accept", "PRP-0001", "--by", "B", "--date", "2026-03-01", "--verification-seen"])
-        self.assertEqual((code, found["data"]["written"], found["data"]["id"]), (0, False, "DEC-0006"))
+        self.assertEqual((code, found["data"]["written"], found["data"]["id"]), (0, False, "DEC-0005"))
         self.assertTrue(any("nothing was stored" in n for n in found["notes"]))
         self.assertIn(STATED, found["notes"])
 
     def test_a_dry_run_still_refuses_what_it_would_refuse(self):
-        code, found, _ = run_json(["accept", "PRP-0005", "--by", "B", "--date", "2026-03-01", "--verification-seen"])
+        code, found, _ = run_json(["accept", "PRP-0006", "--by", "B", "--date", "2026-03-01", "--verification-seen"])
         self.assertEqual(code, 1)
 
     def test_two_files_with_one_decision_id_is_refused_before_anything_is_written(self):

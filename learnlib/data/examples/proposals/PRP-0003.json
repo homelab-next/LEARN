@@ -1,9 +1,13 @@
 {
  "affected_checked": false,
- "affected_id": "plan for scheduled tasks",
+ "affected_id": "plan for scheduled tasks lists a tool nobody uses",
  "catalogue": null,
  "change": "Drop the tool nobody uses from the plan.",
  "created": "2026-03-01",
+ "defaults": [],
+ "gap_notes": [
+  "names no item of the hunt catalogue"
+ ],
  "id": "PRP-0003",
  "item_sha256": null,
  "lesson_ids": [
@@ -16,7 +20,7 @@
  "severity": "low",
  "target_hash": null,
  "verification": {
-  "expected": "the tool is not listed",
-  "observable": "the plan's tool list"
+  "expected": "no step names a tool that no site has",
+  "observable": "the plan for scheduled tasks"
  }
 }

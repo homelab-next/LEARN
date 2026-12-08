@@ -1,12 +1,16 @@
 {
  "author": "A. Analyst",
- "content_hash": "0caf0f99b1ab0b7b608da43372f6a46f6428c0d9824eb637eb7a63b9b3c34519",
+ "content_hash": "a30f7efba7667d1bbd8d27a31f8ae14a2d660998bd058705d1ab03c09b4016c2",
  "defaults": [
   "severity: medium (default)",
   "priority: fix (default)"
  ],
- "evidence": [],
- "gap_notes": [],
+ "evidence": [
+  "400 results in a day, all benign"
+ ],
+ "gap_notes": [
+  "kind not in the known list, grouped under other"
+ ],
  "id": "LRN-0007",
  "intake_date": "2026-07-02",
  "kind": "noisy-result",
@@ -14,22 +18,22 @@
  "ledger": [
   1
  ],
- "lessons": "The plan did not set the benign installs aside.",
+ "lessons": "Common software installs match the plan, so a person reads them all.",
  "library": "hunt",
  "phase": "hunt",
- "plan_sha256": "b82c9279e13edba7c3849452faab6cf15f50b546c2d0db4a5e0b798a6cecedc4",
+ "plan_sha256": "dc9e822bd59980db50a047dd997f0fcf8f4f2136aade9c9b1b5f53411c34da59",
  "priority": "fix",
  "schema": "learn-lesson/1",
  "severity": "medium",
- "source_id": "example-7",
+ "source_id": "IMP-0007",
  "source_proposals": [
   {
-   "change": "List the benign installs the plan sets aside.",
+   "change": "List the benign installs of T1543.003 the plan sets aside.",
    "library": "hunt"
   }
  ],
  "steps": [
   "The plan's steps were followed."
  ],
- "subject": "Plan for service creation floods the queue with look-alikes"
+ "subject": "Plan for service creation floods the queue with look-alike installs"
 }

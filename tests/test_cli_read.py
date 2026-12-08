@@ -5,7 +5,7 @@ import unittest
 
 from learnlib import canon
 from .records import analysis, decision, lesson, proposal, put
-from .support import EXAMPLES, run, run_json, tmp, write
+from .support import EXAMPLES, run, run_json, stale_examples, tmp, write
 
 
 def data(test, *records):
@@ -88,13 +88,14 @@ class Get(unittest.TestCase):
 
     def test_a_stale_decision_is_served_with_a_note_and_exit_3(self):
         said = "stale: the decision was written against a different version of the proposal"
+        root = stale_examples(self)
         for ident in ("DEC-0005", "PRP-0006", "LRN-0007"):
             with self.subTest(ident):
-                code, found, _ = run_json(["get", ident])
+                code, found, _ = run_json(["get", ident, "--data", root])
                 self.assertEqual(code, 3)
                 self.assertIs(found["ok"], True)
                 self.assertIn(said, found["notes"])
-        _, found, _ = run_json(["get", "DEC-0005"])
+        _, found, _ = run_json(["get", "DEC-0005", "--data", root])
         self.assertEqual(found["data"]["standing"], "stale")
 
     def test_a_superseded_proposal_and_a_decision_on_it(self):
@@ -118,7 +119,7 @@ class Get(unittest.TestCase):
         for ident in ("LRN-0001", "LRN-0003", "PRP-0001", "ANC-0001", "DEC-0001"):
             _, found, _ = run_json(["get", ident])
             self.assertIn(found["trust"]["status"], ("skeleton", "drafted", "reviewed", "tested"))
-        _, found, _ = run_json(["get", "LRN-0001"])
+        _, found, _ = run_json(["get", "LRN-0001", "--data", data(self, lesson(1))])
         self.assertEqual(found["trust"]["status"], "skeleton")
 
     def test_a_state_key_in_a_record_is_reported_and_ignored(self):
@@ -142,16 +143,16 @@ class Lists(unittest.TestCase):
         self.assertEqual(ids, [f"LRN-000{n}" for n in range(1, 8)] + [f"PRP-000{n}" for n in range(1, 7)])
         self.assertEqual((found["data"]["total"], found["data"]["more"], found["cut"], found["trust"]), (13, 0, False, None))
         row = found["data"]["items"][0]
-        self.assertEqual(row, {"id": "LRN-0001", "kind": "lesson", "title": row["title"], "status": "skeleton",
-                               "state": "open", "library": "hunt", "phase": "hunt"})
+        self.assertEqual(row, {"id": "LRN-0001", "kind": "lesson", "title": row["title"], "status": "drafted",
+                               "state": "analysed", "library": "hunt", "phase": "hunt"})
 
     def test_the_filters(self):
-        self.assertEqual(self.ids("--state", "open")[1], ["LRN-0001"])
-        self.assertEqual(self.ids("--state", "analysed")[1], ["LRN-0002"])
+        self.assertEqual(self.ids("--state", "open")[1], [])
+        self.assertEqual(self.ids("--state", "analysed")[1], ["LRN-0001", "LRN-0002"])
         self.assertEqual(self.ids("--state", "superseded")[1], ["PRP-0004"])
         self.assertEqual(self.ids("--state", "accepted-stated")[1], ["LRN-0004", "PRP-0002"])
         self.assertEqual(self.ids("--library", "clear")[1], ["LRN-0002", "LRN-0006", "PRP-0004", "PRP-0005"])
-        self.assertEqual(self.ids("--phase", "respond")[1], ["LRN-0002", "LRN-0006"])
+        self.assertEqual(self.ids("--phase", "other")[1], ["LRN-0002", "LRN-0006"])
         self.assertEqual(self.ids("--library", "hunt", "--state", "proposed")[1], ["LRN-0007", "PRP-0006"])
         self.assertEqual(self.ids("--library", "HUNT", "--phase", "assess")[1], [])
 
@@ -178,10 +179,10 @@ class Lists(unittest.TestCase):
             self.assertEqual((code, found["error"]["code"]), (2, "bad-input"), argv)
 
     def test_the_text_form_is_a_line_for_each(self):
-        code, out, _ = run(["list", "--state", "open"])
+        code, out, _ = run(["list", "--state", "analysed"])
         self.assertEqual(out.splitlines()[0], "status: none")
-        self.assertIn("LRN-0001  lesson  open  skeleton  ", out)
-        self.assertTrue(out.endswith("total: 1\n"))
+        self.assertIn("LRN-0001  lesson  analysed  drafted  ", out)
+        self.assertTrue(out.endswith("total: 2\n"))
 
 
 class Gaps(unittest.TestCase):
@@ -208,7 +209,7 @@ class Catalogue(unittest.TestCase):
         code, found, _ = run_json(["catalogue"])
         self.assertEqual(code, 0)
         self.assertEqual((found["schema"], found["library"], found["vocab"]), ("library-catalogue/1", "learn", {}))
-        self.assertEqual(len(found["items"]), 19)
+        self.assertEqual(len(found["items"]), 18)
         ids = [i["id"] for i in found["items"]]
         self.assertEqual(len(ids), len(set(ids)))
         for item in found["items"]:

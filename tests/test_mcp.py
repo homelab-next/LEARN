@@ -153,7 +153,7 @@ class Answers(unittest.TestCase):
     CASES = [("learn_describe", {}, ["describe"]),
              ("learn_get", {"id": "LRN-0004"}, ["get", "LRN-0004"]),
              ("learn_get", {"id": "PRP-0001", "section": "affected"}, ["get", "PRP-0001", "--section", "affected"]),
-             ("learn_get", {"id": "DEC-0005"}, ["get", "DEC-0005"]),
+             ("learn_get", {"id": "DEC-0002"}, ["get", "DEC-0002"]),
              ("learn_list", {}, ["list"]),
              ("learn_list", {"state": "proposed", "library": "hunt"}, ["list", "--state", "proposed", "--library", "hunt"]),
              ("learn_list", {"phase": "respond", "limit": 1}, ["list", "--phase", "respond", "--limit", "1"]),

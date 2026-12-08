@@ -1,6 +1,6 @@
 {
  "author": "A. Analyst",
- "content_hash": "7656270d7e1810957893818f9ee47c1aeed5ffbc70b96449f7ccd5f84252e702",
+ "content_hash": "6437962079282032294f0df2e42ea2d0dafe66f32a4e60985e6fd9dac686bf9c",
  "defaults": [
   "priority: fix (default)"
  ],
@@ -10,7 +10,7 @@
  "gap_notes": [],
  "id": "LRN-0001",
  "intake_date": "2026-01-02",
- "kind": "missed-detection",
+ "kind": "detection-gap",
  "lacked": "A step that looks at what the process does, not what it is called.",
  "ledger": [
   1
@@ -22,7 +22,7 @@
  "priority": "fix",
  "schema": "learn-lesson/1",
  "severity": "high",
- "source_id": "example-1",
+ "source_id": "IMP-0001",
  "source_proposals": [
   {
    "change": "Add a step that looks at the process's behaviour, not only its file name.",

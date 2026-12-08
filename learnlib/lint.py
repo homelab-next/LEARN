@@ -103,6 +103,12 @@ def fold_line(text, cap=TEXT_CAP):
     return t[:cap]
 
 
+def tok(text):
+    """The key a token or a subject is matched by (design 7.1): the one-line reading, lower-cased by case folding, cut at the
+    cap. A library, kind or phase is known when its key is in the design's list."""
+    return fold_line(text).casefold()[:TEXT_CAP] if isinstance(text, str) else ""
+
+
 def _hidden(text):
     return any(unicodedata.category(c) in ("Cc", "Cf", "Cs") for c in text)
 
@@ -175,8 +181,9 @@ def _pairs(pairs):
 class _Folder:
     """The records of a data folder, read as data. `recs[kind]` maps an ID to (file, record) for the first file by name."""
 
-    def __init__(self, path, rep=None):
+    def __init__(self, path, rep=None, extra=None):
         self.path = path
+        self.extra = dict(extra or {})     # "folder/NAME.json" -> the text of a record not yet written
         self.rep = rep or _Report()
         self.recs = {k[0]: {} for k in KINDS}
         self.files = {k[0]: [] for k in KINDS}   # (file, id from file, record or None)
@@ -192,11 +199,12 @@ class _Folder:
             if os.path.islink(base) or (os.path.exists(base) and not os.path.isdir(base)):
                 self.rep.hard("FILE", sub, "not a folder of records")
                 continue
-            if not os.path.isdir(base):
+            planned = [f[len(sub) + 1:] for f in self.extra if f.startswith(sub + "/")]
+            if not os.path.isdir(base) and not planned:
                 continue
             found = True
             try:
-                names = sorted(os.listdir(base))
+                names = sorted(set(os.listdir(base) if os.path.isdir(base) else []) | set(planned))
             except OSError:
                 raise FolderUnreadable(sub)
             for name in names:
@@ -220,15 +228,21 @@ class _Folder:
         if not re.match(rf"{prefix}-\d{{4,}}\.json\Z", name):
             self.rep.soft(file, "a file that is not a record name of this folder, not read")
             return
-        if os.path.islink(full) or not os.path.isfile(full):
+        if file not in self.extra and (os.path.islink(full) or not os.path.isfile(full)):
             self.rep.hard("FILE", file, "not a regular file")
             return
         try:
-            if os.path.getsize(full) > FILE_BYTES:
-                self.rep.hard("FILE", file, "larger than 1 MiB")
-                return
-            with open(full, "rb") as fh:
-                raw = fh.read()
+            if file in self.extra:
+                raw = self.extra[file].encode("utf-8")
+                if len(raw) > FILE_BYTES:
+                    self.rep.hard("FILE", file, "larger than 1 MiB")
+                    return
+            else:
+                if os.path.getsize(full) > FILE_BYTES:
+                    self.rep.hard("FILE", file, "larger than 1 MiB")
+                    return
+                with open(full, "rb") as fh:
+                    raw = fh.read()
             text = raw.decode("utf-8")
             if text.startswith("﻿"):
                 text = text[1:]
@@ -496,9 +510,9 @@ def _lesson_gaps(rep, file, rec):
         expect(rec["plan_sha256"] is None, GAP["no_plan"])
         expect(all(isinstance(rec[f], list) and not rec[f] for f in ("steps", "ledger", "evidence")), GAP["no_cites"])
         expect(isinstance(rec["source_proposals"], list) and not rec["source_proposals"], GAP["no_proposal"])
-        expect(_isstr(rec["kind"]) and rec["kind"] not in KNOWN_KINDS, GAP["kind"])
-        expect(_isstr(rec["library"]) and rec["library"] not in LIBRARIES, GAP["library"])
-    if _isstr(rec.get("phase")) and rec["phase"] not in KNOWN_PHASES:
+        expect(_isstr(rec["kind"]) and tok(rec["kind"]) not in KNOWN_KINDS, GAP["kind"])
+        expect(_isstr(rec["library"]) and tok(rec["library"]) not in LIBRARIES, GAP["library"])
+    if _isstr(rec.get("phase")) and tok(rec["phase"]) not in KNOWN_PHASES:
         rep.soft(file, "phase is not a known phase: it is read as other", "L32")
     for f in REQUIRED_TEXTS:
         v = rec.get(f)
@@ -519,11 +533,11 @@ def _lesson_gaps(rep, file, rec):
             if rec.get("phase") not in ("other", None) and _isstr(rec.get("phase")):
                 rep.soft(file, "default row says phase other but the stored phase is another", "L32")
         elif row == "library: unknown-library (default)":
-            if rec.get("library") in LIBRARIES:
+            if _isstr(rec.get("library")) and tok(rec["library"]) in LIBRARIES:
                 rep.soft(file, "default row says unknown-library but the library is a known token", "L32")
         else:
             rep.hard("L32", file, "a defaults row in a wording the design does not give")
-    if _isstr(rec.get("library")) and rec["library"] not in LIBRARIES and rec["library"].strip():
+    if _isstr(rec.get("library")) and tok(rec["library"]) not in LIBRARIES and rec["library"].strip():
         if "library: unknown-library (default)" not in defaults:
             rep.soft(file, "unknown library without its defaults row", "L32")
 
@@ -592,19 +606,21 @@ def _cluster_key(group, key):
         if isinstance(key, dict) and set(key) == {"kind", "library", "subject"} and all(_isstr(v) for v in key.values()):
             return [key["kind"], key["library"], key["subject"]]
         return None
-    return key.lower() if _isstr(key) else None
+    return tok(key) if _isstr(key) else None
 
 
 def _lesson_key(group, lesson):
-    lib = lesson.get("library")
+    lib = tok(lesson.get("library")) if _isstr(lesson.get("library")) else None
     lib = lib if lib in LIBRARIES else "unknown-library"
     if group == "library":
         return lib
     if group == "phase":
-        return lesson.get("phase") if lesson.get("phase") in KNOWN_PHASES else "other"
-    kind = lesson.get("kind") if lesson.get("kind") in KNOWN_KINDS else "other"
+        ph = tok(lesson.get("phase")) if _isstr(lesson.get("phase")) else None
+        return ph if ph in KNOWN_PHASES else "other"
+    kind = tok(lesson.get("kind")) if _isstr(lesson.get("kind")) else None
+    kind = kind if kind in KNOWN_KINDS else "other"
     subject = lesson.get("subject")
-    return [kind, lib, fold_line(subject).lower() if _isstr(subject) else ""]
+    return [kind, lib, tok(subject) if _isstr(subject) else ""]
 
 
 def _snapshots(catalogues, rep):
@@ -669,12 +685,12 @@ def _check_proposals(fold, rep, snaps):
         lib = rec.get("library")
         for lid, lesson in lessons:
             rows = lesson.get("source_proposals") if _rows(lesson.get("source_proposals")) else []
-            mine = [r for r in rows if r["library"] == lib]
+            mine = [r for r in rows if tok(r["library"]) == tok(lib)]
             if not mine:
                 rep.hard("L43", file, f"{lid} has no proposal row for library {lib}")
             elif _isstr(rec.get("change")) and rec["change"] not in [r["change"] for r in mine]:
                 rep.soft(file, f"change is not the text of a row of {lid} (design 4.2)")
-        if _isstr(lib) and lib not in LIBRARIES:
+        if _isstr(lib) and tok(lib) not in LIBRARIES:
             defaults = rec.get("defaults") if _liststr(rec.get("defaults"), 10 ** 6) else []
             if "library: unknown-library (default)" not in defaults:
                 rep.soft(file, "unknown library without its defaults row", "L32")
@@ -686,7 +702,7 @@ def _check_proposals(fold, rep, snaps):
             elif target not in fold.recs["proposal"]:
                 rep.hard("L37", file, f"replaces {target}, which is not a stored proposal")
         if pid not in replaced and _isstr(lib) and _isstr(rec.get("affected_id")):
-            live_keys.setdefault((lib, rec["affected_id"]), []).append(pid)
+            live_keys.setdefault((tok(lib), rec["affected_id"]), []).append(pid)
     for key, ids in live_keys.items():
         if len(ids) > 1:
             rep.hard("L43", "proposals", f"{', '.join(ids)} are live and share one key (library, affected_id)")
@@ -711,13 +727,13 @@ def _proposal_item(fold, rep, file, rec, lessons, snaps):
             rep.hard("L41", file, "checked, but no catalogue object or no item_sha256")
         if rec.get("target_hash") != item_sha:
             rep.hard("L41", file, "target_hash is not the item_sha256 of a checked proposal (design 4.6)")
-        if isinstance(cat, dict) and cat.get("library") != lib:
+        if isinstance(cat, dict) and not (_isstr(cat.get("library")) and _isstr(lib) and tok(cat["library"]) == tok(lib)):
             rep.hard("L41", file, "the catalogue is not the target library's")
         if _isstr(aid) and aid != ITEM_PIECES.sub("", aid):
             rep.soft(file, "a checked affected_id that holds a character an item ID is not found by", "L41")
         for lid, lesson in lessons:
             rows = lesson.get("source_proposals") if _rows(lesson.get("source_proposals")) else []
-            texts = [lesson.get("subject")] + [r["change"] for r in rows if r["library"] == lib]
+            texts = [lesson.get("subject")] + [r["change"] for r in rows if tok(r["library"]) == tok(lib)]
             if not any(_isstr(t) and aid in item_pieces(t) for t in texts):
                 rep.soft(file, f"the item {aid} is named by neither the subject nor a change of {lid}: a person's --item?", "L41")
         snap = snaps.get(lib) if _isstr(lib) else None
@@ -743,9 +759,13 @@ def _proposal_item(fold, rep, file, rec, lessons, snaps):
             rep.hard("L42", file, "unchecked, with a catalogue object and no row that says why")
         for lid, lesson in lessons:
             subject = lesson.get("subject")
-            if _isstr(subject) and _isstr(aid) and fold_line(subject).lower() != aid:
+            named = (_isstr(aid) and bool(re.fullmatch(r"[A-Za-z0-9._:@-]{1,100}", aid)) and
+                     any(isinstance(r, str) and r.startswith("affected item: not checked (no catalogue for")
+                         for r in (rec.get("defaults") if isinstance(rec.get("defaults"), list) else [])))
+            if _isstr(subject) and _isstr(aid) and tok(subject) != aid and not named:
                 rep.hard("L43", file, f"unchecked affected_id is not the folded subject of {lid}: the key differs")
-        for k, pattern in (("defaults", r"affected item: not checked \(no catalogue for [a-z0-9]+\)\Z"),
+        for k, pattern in (("defaults", r"(affected item: not checked \(no catalogue for [a-z0-9]+\)"
+                                        r"|library: unknown-library \(default\))\Z"),
                            ("gap_notes", r"names (no item|\d+ items) of the [a-z0-9]+ catalogue(: a person must choose)?\Z")):
             for row in rec.get(k) if _liststr(rec.get(k), 10 ** 6) else []:
                 if not re.match(pattern, row):
@@ -780,12 +800,13 @@ def _check_decisions(fold, rep):
         _ = replaced
 
 
-def check_folder(path, catalogues=()):
+def check_folder(path, catalogues=(), extra=None):
     """Check a data folder: returns (problems, notes), each a sorted list of one-line texts. `catalogues` are
     library-catalogue/1 files (or parsed documents); with them a checked proposal is compared with its item. A folder
-    that cannot be read raises FolderUnreadable."""
+    that cannot be read raises FolderUnreadable. `extra` maps "folder/NAME.json" to the text of a record not yet
+    written: the folder is then checked as it would be with those records in it."""
     rep = _Report()
-    fold = _Folder(path, rep)
+    fold = _Folder(path, rep, extra)
     snaps = _snapshots(list(catalogues), rep)
     _check_lessons(fold, rep)
     _check_analyses(fold, rep)

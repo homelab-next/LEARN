@@ -28,7 +28,7 @@ learn get LRN-0004
 learn get PRP-0001 --section affected --json
 learn accept PRP-0001 --by "B. Reviewer" --date 2026-03-12 --verification-seen   # a dry run: nothing is written without --data
 learn reject PRP-0001 --by "B. Reviewer" --date 2026-03-12 --reason "The wording is unclear." --json
-learn get DEC-0005   # exit 3: the decision is stale
+learn get DEC-0002   # outweighed by the later decision DEC-0001, still served
 learn gaps
 learn catalogue --json
 learn get LRN-9999   # exit 2: an unknown ID, with the nearest valid IDs

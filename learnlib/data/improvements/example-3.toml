@@ -1,0 +1,17 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0003"
+author = "A. Analyst"
+library = "harden"
+kind = "missing-control"
+phase = "harden"
+subject = "Baseline for remote login allows weak settings"
+plan_sha256 = "49f1e6db2414c7f2566a51e849e762ac60002f85d663a74f3190b1d536195c4c"
+steps = ["The plan's steps were followed."]
+evidence = ["a host kept the weakest level"]
+ledger = [1]
+lessons = "The baseline did not say which encryption level is the least allowed."
+
+[[proposal]]
+library = "harden"
+change = "State the least encryption level that M1042 allows."

@@ -1,0 +1,16 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0006"
+author = "A. Analyst"
+library = "clear"
+kind = "unclear-wording"
+phase = "respond"
+subject = "Playbook step for isolating a host reads two ways"
+plan_sha256 = "13c8be36b651dfef6319cefcc1f70114b0db83a68ab97ae127a64311fe4c16ce"
+steps = ["The plan's steps were followed."]
+ledger = [1]
+lessons = "Two readers took the same step to mean two different actions."
+
+[[proposal]]
+library = "clear"
+change = "Reword the isolation step so it has one reading."

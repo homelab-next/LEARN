@@ -1,9 +1,13 @@
 {
  "author": "A. Analyst",
- "content_hash": "fcf5ab6db27879b6df5b95ae8ab166ae6035786a168939d539b506d4419c3746",
+ "content_hash": "81c17c21cc08ec9669df60d88c4b91f12038e890464cea6e00d4146c0801c37c",
  "defaults": [],
- "evidence": [],
- "gap_notes": [],
+ "evidence": [
+  "the tool is not installed on any site"
+ ],
+ "gap_notes": [
+  "kind not in the known list, grouped under other"
+ ],
  "id": "LRN-0005",
  "intake_date": "2026-05-02",
  "kind": "wrong-tool",
@@ -11,14 +15,14 @@
  "ledger": [
   1
  ],
- "lessons": "The plan names a tool the team never installs.",
+ "lessons": "The plan named a tool that no site has, so the step was skipped.",
  "library": "hunt",
  "phase": "hunt",
- "plan_sha256": "182bf14399842a9a4092b0eb7d75507638d3a3bc5aff1bbcd9f68a60996e5b0a",
+ "plan_sha256": "f67160640f8f0180ea1ba625f478b9e90524edac68ef6cfa76102b0c7f677328",
  "priority": "monitor",
  "schema": "learn-lesson/1",
  "severity": "low",
- "source_id": "example-5",
+ "source_id": "IMP-0005",
  "source_proposals": [
   {
    "change": "Drop the tool nobody uses from the plan.",

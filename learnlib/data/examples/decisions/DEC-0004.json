@@ -4,7 +4,7 @@
  "decision": "accept",
  "id": "DEC-0004",
  "proposal": "PRP-0004",
- "proposal_sha256": "bd8e04e0267c1beb6563a05151bb99cf111bc6ae1a0448a9b910155cad6b4c4a",
+ "proposal_sha256": "6f29437f9d3c8a1176ed989bbfcdcefd5993116cb9ffb80034d71141864966a9",
  "reason": null,
  "schema": "learn-decision/1",
  "verification_seen": true

@@ -1,11 +1,15 @@
 {
  "author": "A. Analyst",
- "content_hash": "b982a270ddd026b6b7932fb0f78ac487f33fa50649507fdb9173c88b6fda8487",
+ "content_hash": "e927969e40a7d709e85d6012ea3eb9bbac5271c49622576284330a99eb37a4ec",
  "defaults": [
   "severity: medium (default)"
  ],
- "evidence": [],
- "gap_notes": [],
+ "evidence": [
+  "two reviewers asked for different proof"
+ ],
+ "gap_notes": [
+  "kind not in the known list, grouped under other"
+ ],
  "id": "LRN-0004",
  "intake_date": "2026-04-02",
  "kind": "missing-evidence",
@@ -13,14 +17,14 @@
  "ledger": [
   1
  ],
- "lessons": "The check said what to look at but not what a pass looks like.",
+ "lessons": "The check did not say what evidence shows an account is stale.",
  "library": "assess",
  "phase": "assess",
- "plan_sha256": "f0f9114af1a09b84b31639d9233e5ed7b62f84d0b377f009f5793f81fefc57ae",
+ "plan_sha256": "bfc5a26e4281f012373d81be131e41b5c3e57409c1a0033080ffcf322f4c0b4d",
  "priority": "mitigate",
  "schema": "learn-lesson/1",
  "severity": "medium",
- "source_id": "example-4",
+ "source_id": "IMP-0004",
  "source_proposals": [
   {
    "change": "Name the expected evidence of the stale accounts check.",

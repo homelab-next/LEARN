@@ -27,9 +27,9 @@ WRITTEN_ONCE = ("records are written once and never edited: {old} is kept as it 
 
 
 class Refuse(Exception):
-    def __init__(self, code, message, nearest=()):
+    def __init__(self, code, message, nearest=(), problems=()):
         super().__init__(message)
-        self.code, self.nearest = code, list(nearest)
+        self.code, self.nearest, self.problems = code, list(nearest), list(problems)
 
 
 def pieces(value):
@@ -94,7 +94,8 @@ def run(library, root, lesson_id, item, snaps, observable, expected, replaces, d
     try:
         return _run(library, root, lesson_id, item, snaps, observable, expected, replaces, date)
     except Refuse as refusal:
-        document = contract.failure("propose", refusal.code, str(refusal), nearest=refusal.nearest, private=library.private)
+        document = contract.failure("propose", refusal.code, str(refusal), nearest=refusal.nearest,
+                                    problems=refusal.problems, private=library.private)
         return document, contract.exit_of(document)
 
 
@@ -169,7 +170,7 @@ def _run(library, root, lesson_id, item, snaps, observable, expected, replaces, 
         raise Refuse("bad-input", "--replaces names one proposal, but this lesson makes "
                      f"{len(groups)} proposals: replace them one at a time")
     out, written, number = [], [], store.numbers["proposal"]
-    folder = None
+    planned = []
     for key, group in groups.items():
         olds = [p for p in live if _key(p.fields) == key]
         old = olds[-1] if olds else None
@@ -208,34 +209,45 @@ def _run(library, root, lesson_id, item, snaps, observable, expected, replaces, 
                   "replaces": replaced.id if replaced else None, "affected_checked": group["checked"],
                   "catalogue": {"library": group["snap"].library, "version": group["snap"].version,
                                 "content_sha256": group["snap"].content_sha256} if group["checked"] else None,
-                  "item_sha256": group["sha"]}
-        entry = {"record": record, "old": old, "union": union, "gaps": group["gaps"], "defaults": group["defaults"]}
+                  "item_sha256": group["sha"],
+                  "gap_notes": list(dict.fromkeys(((old.fields["gap_notes"] if union else []) + group["gaps"]))),
+                  "defaults": list(dict.fromkeys(((old.fields["defaults"] if union else []) + group["defaults"])))}
+        entry = {"record": record, "old": old, "union": union, "gaps": record["gap_notes"], "defaults": record["defaults"]}
         same = old is not None and union and all(
             old.fields[k] == record[k] for k in ("library", "change", "affected_id", "lesson_ids", "verification",
                                                  "severity", "priority", "target_hash", "affected_checked", "catalogue",
-                                                 "item_sha256"))
+                                                 "item_sha256", "gap_notes", "defaults"))
         if same:
             entry.update(result="unchanged", id=old.id)
         else:
+            number += 1
+            entry["id"] = record["id"] = f"PRP-{number:04d}"
+            entry["result"] = "would-store" if root is None else "stored"
+            if root is not None:
+                planned.append(entry)
+        out.append(entry)
+    if planned:
+        try:
+            write.guard(root, [(KINDS["proposal"][0], f"{e['id']}.json", dumps(e["record"])) for e in planned])
+        except write.Refused as refused:
+            raise Refuse("rejected", "the checker refuses what would be stored, so nothing was stored",
+                         problems=refused.problems[:20]) from None
+        top, folder = number, None
+        for entry in planned:
+            record = entry["record"]
             while True:
-                number += 1
-                entry["id"] = record["id"] = f"PRP-{number:04d}"
-                if root is None:
-                    entry["result"] = "would-store"
-                    break
                 try:
                     if folder is None:
                         folder = write.folder(root, KINDS["proposal"][0])
                     write.once(folder, f"{record['id']}.json", dumps(record))
-                    entry["result"] = "stored"
                     written.append(record["id"])
                     break
                 except FileExistsError:
-                    continue
+                    top += 1
+                    entry["id"] = record["id"] = f"PRP-{top:04d}"
                 except (OSError, write.FolderError):
                     raise Refuse("rejected", f"{record['id']} could not be written, so nothing more was stored; records "
                                  f"stored before it are kept: {', '.join(written) or 'none'}") from None
-        out.append(entry)
     return _answer(library, root, lesson, out, notes, shown, cut, snaps)
 
 

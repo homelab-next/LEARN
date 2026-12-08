@@ -93,12 +93,16 @@ def _run(library, root, word, ident, by, date, reason, verification_seen):
             break
         try:
             if folder is None:
+                write.guard(root, [(KINDS["decision"][0], f"{record['id']}.json", dumps(record))])
                 folder = write.folder(root, KINDS["decision"][0])
             write.once(folder, f"{record['id']}.json", dumps(record))
             written = True
             break
         except FileExistsError:
             continue
+        except write.Refused as refused:
+            raise Refuse("rejected", "the checker refuses what would be stored, so nothing was stored",
+                         problems=refused.problems[:20]) from None
         except (OSError, write.FolderError):
             raise Refuse("rejected", f"{record['id']} could not be written; nothing was stored") from None
     best = derived.winner.get(proposal.id)

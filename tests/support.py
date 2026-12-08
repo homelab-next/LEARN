@@ -50,6 +50,26 @@ def write(folder, name, value):
     return path
 
 
+def examples_copy(test):
+    """A copy of the shipped examples in a temporary folder that is removed when the test ends."""
+    root = tmp(test)
+    for kind in ("lessons", "proposals", "analysis", "decisions"):
+        shutil.copytree(EXAMPLES / kind, root / kind)
+    return root
+
+
+def stale_examples(test):
+    """A copy of the examples with one decision stale, as only a hand edit can make it (the library never edits a record):
+    PRP-0006 is rejected through the command, then its severity is changed in the file. DEC-0005 is that decision."""
+    root = examples_copy(test)
+    code, _, err = run(["reject", "PRP-0006", "--by", "B. Reviewer", "--date", "2026-03-12", "--reason", "Not now.",
+                        "--data", root])
+    assert code == 0, err
+    path = root / "proposals" / "PRP-0006.json"
+    path.write_text(path.read_text(encoding="utf-8").replace('"severity": "medium"', '"severity": "high"'), encoding="utf-8")
+    return root
+
+
 def run(argv, env=None, cwd=None):
     """(exit code, stdout, stderr) of a fresh process of the command."""
     base = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": str(REPO)}

@@ -1,9 +1,13 @@
 {
  "affected_checked": false,
- "affected_id": "playbook step for isolating a host",
+ "affected_id": "playbook step for isolating a host reads two ways",
  "catalogue": null,
- "change": "Reword the isolation step so it has one reading, and give an example.",
+ "change": "Reword the isolation step so it has one reading.",
  "created": "2026-03-09",
+ "defaults": [
+  "affected item: not checked (no catalogue for clear)"
+ ],
+ "gap_notes": [],
  "id": "PRP-0005",
  "item_sha256": null,
  "lesson_ids": [
@@ -15,5 +19,8 @@
  "schema": "learn-proposal/1",
  "severity": "medium",
  "target_hash": null,
- "verification": null
+ "verification": {
+  "expected": "both name the same action",
+  "observable": "the isolation step read by two people"
+ }
 }

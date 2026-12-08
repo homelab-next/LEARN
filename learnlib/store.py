@@ -34,7 +34,7 @@ SPECS = {
         ("verification", "verification", None), ("severity", ("word", SEVERITIES), "medium"),
         ("priority", ("word", PRIORITIES), "fix"), ("target_hash", "hex?", None), ("created", "date", ""),
         ("replaces", "id?", None), ("affected_checked", "bool", False), ("catalogue", "catalogue", None),
-        ("item_sha256", "hex?", None)],
+        ("item_sha256", "hex?", None), ("gap_notes", "list", []), ("defaults", "list", [])],
     "analysis": [
         ("group_by", ("word", GROUP_BY), ""), ("clusters", "clusters", []), ("generated", "date", ""),
         ("suggested", "bool", False)],
@@ -43,6 +43,8 @@ SPECS = {
         ("by", "text", ""), ("date", "date", ""), ("reason", "text?", None), ("verification_seen", "bool", False)],
 }
 RESERVED = ("schema", "id")
+# fields a record may lack with no note: the rows of 4.6 on a proposal (a proposal written before they were stored)
+OPTIONAL = (("proposal", "gap_notes"), ("proposal", "defaults"))
 _PROPOSAL_ID = text.record_id("PRP")
 
 
@@ -236,6 +238,9 @@ def _fields(store, kind, ident, document):
     fields = {}
     for field, how, default in SPECS[kind]:
         if field not in document:
+            if (kind, field) in OPTIONAL:
+                fields[field] = default
+                continue
             store.notes.append(f"missing field: {field} of {ident}, read as its default")
             fields[field] = default
             continue

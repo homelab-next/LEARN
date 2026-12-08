@@ -2,14 +2,16 @@
  "affected_checked": true,
  "affected_id": "T1543.003",
  "catalogue": {
-  "content_sha256": "b5af09070931345b490d01c5339bce4af49b726d75331ade49b70c0a30a908b1",
+  "content_sha256": "a83f72cf8188b1e1ece70a8e6fae0dc53c3c25a7b1b67ed15c11d38a16e3f244",
   "library": "hunt",
-  "version": "0.1.0"
+  "version": "0.0.9"
  },
- "change": "List the benign installs the plan sets aside.",
+ "change": "List the benign installs of T1543.003 the plan sets aside.",
  "created": "2026-03-01",
+ "defaults": [],
+ "gap_notes": [],
  "id": "PRP-0006",
- "item_sha256": "1282f84cbfd8772b98376c7be6ffa805b7f9fdd6a2bc57dfa04320f6e491ee00",
+ "item_sha256": "abababababababababababababababababababababababababababababababab",
  "lesson_ids": [
   "LRN-0007"
  ],
@@ -18,9 +20,6 @@
  "replaces": null,
  "schema": "learn-proposal/1",
  "severity": "medium",
- "target_hash": "1282f84cbfd8772b98376c7be6ffa805b7f9fdd6a2bc57dfa04320f6e491ee00",
- "verification": {
-  "expected": "the common installs are listed",
-  "observable": "the plan's benign explanations"
- }
+ "target_hash": "abababababababababababababababababababababababababababababababab",
+ "verification": null
 }

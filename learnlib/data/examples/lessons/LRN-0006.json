@@ -1,12 +1,16 @@
 {
  "author": "A. Analyst",
- "content_hash": "da17b256191164a9b8fac6dece993cd5dbee17e83a4b072e214929e90e50c439",
+ "content_hash": "10144fb65fc5a7358e6051670422f6d75e3e497207b4349c2b401f66b3df83e6",
  "defaults": [
   "severity: medium (default)",
-  "priority: fix (default)"
+  "priority: fix (default)",
+  "phase: other (default)"
  ],
  "evidence": [],
- "gap_notes": [],
+ "gap_notes": [
+  "phase not stated or unknown, defaulted to other",
+  "kind not in the known list, grouped under other"
+ ],
  "id": "LRN-0006",
  "intake_date": "2026-06-02",
  "kind": "unclear-wording",
@@ -16,12 +20,12 @@
  ],
  "lessons": "Two readers took the same step to mean two different actions.",
  "library": "clear",
- "phase": "respond",
- "plan_sha256": "ba3a5377ec4406447fda5ba0328473deba1937fa81579ea72bdff84bde25dcd1",
+ "phase": "other",
+ "plan_sha256": "13c8be36b651dfef6319cefcc1f70114b0db83a68ab97ae127a64311fe4c16ce",
  "priority": "fix",
  "schema": "learn-lesson/1",
  "severity": "medium",
- "source_id": "example-6",
+ "source_id": "IMP-0006",
  "source_proposals": [
   {
    "change": "Reword the isolation step so it has one reading.",

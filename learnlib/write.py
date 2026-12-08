@@ -8,9 +8,34 @@ file removed. Nothing here reads a clock or the environment.
 import os
 import tempfile
 
+from . import lint
+
 
 class FolderError(Exception):
     """The folder a record goes in cannot be used."""
+
+
+class Refused(Exception):
+    """The checker reports a hard problem the records about to be written would bring; the problems are in `problems`."""
+
+    def __init__(self, problems):
+        super().__init__("the checker refuses the record")
+        self.problems = problems
+
+
+def guard(root, planned):
+    """Check the data folder as it would be with `planned` (a list of (folder name, file name, text)) in it, before anything is
+    written. A hard problem the folder did not already have is refused with Refused (nothing is written); a problem the folder
+    already had is not this write's, so a damaged folder can still be added to and what is wrong stays the checker's to say."""
+    extra = {f"{sub}/{name}": body for sub, name, body in planned}
+    try:
+        before, _ = lint.check_folder(root)
+        after, _ = lint.check_folder(root, extra=extra)
+    except lint.FolderUnreadable:
+        return
+    new = [p for p in after if p not in before]
+    if new:
+        raise Refused(new)
 
 
 def folder(root, name):

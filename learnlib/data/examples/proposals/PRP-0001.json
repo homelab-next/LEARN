@@ -2,12 +2,14 @@
  "affected_checked": true,
  "affected_id": "M1042",
  "catalogue": {
-  "content_sha256": "c9a342ac9305ece91d24222c5175f2bec5a551e8723f6062e33d5a907986652a",
+  "content_sha256": "9bce87301d4b97d4893d9f9f4dfba738c6d4d0570f08ec2ec17fcdd3da5e289f",
   "library": "harden",
   "version": "0.1.0"
  },
- "change": "State the least encryption level the baseline allows.",
+ "change": "State the least encryption level that M1042 allows.",
  "created": "2026-03-02",
+ "defaults": [],
+ "gap_notes": [],
  "id": "PRP-0001",
  "item_sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
  "lesson_ids": [

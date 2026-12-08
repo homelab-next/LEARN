@@ -1,0 +1,17 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0005"
+author = "A. Analyst"
+library = "hunt"
+kind = "wrong-tool"
+phase = "hunt"
+subject = "Plan for scheduled tasks lists a tool nobody uses"
+plan_sha256 = "f67160640f8f0180ea1ba625f478b9e90524edac68ef6cfa76102b0c7f677328"
+steps = ["The plan's steps were followed."]
+evidence = ["the tool is not installed on any site"]
+ledger = [1]
+lessons = "The plan named a tool that no site has, so the step was skipped."
+
+[[proposal]]
+library = "hunt"
+change = "Drop the tool nobody uses from the plan."

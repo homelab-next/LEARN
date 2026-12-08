@@ -203,10 +203,10 @@ class Deterministic(unittest.TestCase):
 
 class Edges(unittest.TestCase):
     def test_without_a_data_folder_the_examples_are_grouped_and_nothing_is_stored(self):
-        code, found, _ = run_json(["analyse", "--by", "library", "--date", "2026-02-03"])
+        code, found, _ = run_json(["analyse", "--by", "phase", "--date", "2026-02-03"])
         self.assertEqual((code, found["private"], found["data"]["stored"], found["data"]["id"]), (0, False, False, None))
         self.assertIn("nothing was stored: no --data folder was given", found["notes"])
-        self.assertEqual([c["key"] for c in found["data"]["clusters"]], ["assess", "clear", "harden", "hunt"])
+        self.assertEqual([c["key"] for c in found["data"]["clusters"]], ["assess", "harden", "hunt", "other"])
 
     def test_no_lessons_store_nothing_and_say_so(self):
         root = tmp(self)

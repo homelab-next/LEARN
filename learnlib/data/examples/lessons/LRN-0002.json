@@ -1,27 +1,36 @@
 {
  "author": "A. Analyst",
- "content_hash": "01eaa96ad12b985812b863af4cad7dff7efb5b5c39e551a799ff026ab33a1975",
- "defaults": [],
+ "content_hash": "a2c8355184c62d26ce64a29625f7f86c0a33fea2db88a6891d7963c74d0e009d",
+ "defaults": [
+  "phase: other (default)"
+ ],
  "evidence": [
-  "the approval waited four hours"
+  "the approval took a day"
  ],
  "gap_notes": [
-  "names no plan: nothing says what it rests on"
+  "phase not stated or unknown, defaulted to other",
+  "kind not in the known list, grouped under other",
+  "names no plan: nothing says what it rests on",
+  "proposes no change of content: it is a lesson only"
  ],
  "id": "LRN-0002",
  "intake_date": "2026-02-02",
  "kind": "slow-handoff",
  "lacked": null,
- "ledger": [],
- "lessons": "The checklist stopped for an approval that nobody was named to give.",
+ "ledger": [
+  1
+ ],
+ "lessons": "Containment waited a day for an approval nobody was watching for.",
  "library": "clear",
- "phase": "respond",
+ "phase": "other",
  "plan_sha256": null,
  "priority": "monitor",
  "schema": "learn-lesson/1",
  "severity": "low",
- "source_id": "example-2",
+ "source_id": "IMP-0002",
  "source_proposals": [],
- "steps": [],
+ "steps": [
+  "The plan's steps were followed."
+ ],
  "subject": "Containment checklist waits for a manual approval"
 }

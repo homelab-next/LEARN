@@ -1,0 +1,17 @@
+# An invented improvement/1 record (see tests/make_examples.py: the shipped examples are made from these files).
+schema = "improvement/1"
+id = "IMP-0007"
+author = "A. Analyst"
+library = "hunt"
+kind = "noisy-result"
+phase = "hunt"
+subject = "Plan for service creation floods the queue with look-alike installs"
+plan_sha256 = "dc9e822bd59980db50a047dd997f0fcf8f4f2136aade9c9b1b5f53411c34da59"
+steps = ["The plan's steps were followed."]
+evidence = ["400 results in a day, all benign"]
+ledger = [1]
+lessons = "Common software installs match the plan, so a person reads them all."
+
+[[proposal]]
+library = "hunt"
+change = "List the benign installs of T1543.003 the plan sets aside."
