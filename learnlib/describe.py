@@ -71,10 +71,10 @@ PHASE = {
     "item_kinds": ["lead", "look", "proposal"],
     "id_shape": {"lead": "LED-[0-9]{4,}", "look": "LOK-[0-9]{4,}", "proposal": "PRP-[0-9]{4,}"},
     "same_thing": {
-        "lead": "the same while it concerns the same item of the same library (a lesson: the same improvement record ID; issues "
-                "that name no item: the same module); a lead whose item is now scored done or met is retired",
-        "look": "the same step of the same lead: the item as planned, a ledger row (by its ID), an issue (by its lesson ID), the "
-                "outcome's own account, what the item rests on",
+        "lead": "the same while it concerns the same item (or objective) of the same library (a lesson: the same improvement record ID; "
+                "issues that name no item: the same module); a lead whose item is now scored done or met is retired. What was handed in "
+                "about it (the plan text, the score and reason, the issues, the outcome) is beside it, outside its hash",
+        "look": "the same place to look under the same lead: what the plan item rests on, the item a lesson concerns",
         "proposal": "the same change for the same lead, from the same issue (by its lesson ID) or the same lesson and position",
     },
     "catalogues": ["any library's library-catalogue/1 snapshot, to name the item a lesson concerns (design 4.6)"],

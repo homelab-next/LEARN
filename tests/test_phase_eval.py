@@ -129,7 +129,7 @@ class SyntheticLedgerShape(unittest.TestCase):
         got, why = ledger.read(value)
         self.assertEqual(got.bad, [])
         self.assertEqual({(r.row, r.score, r.kind, r.citable) for r in got.rows},
-                         {("ROW-1", "done", "item", True), ("ROW-2", "unknown", "measure", True), ("OBJ-1", "partly-met", "objective", False)})
+                         {("ROW-1", "done", "item", True), ("ROW-2", "unknown", "measure", True), ("OBJ-1", "partly-met", "objective", True)})
         self.assertEqual(got.unplanned, 1)
         self.assertEqual(got.unknown_keys, sorted(["extra", word]))
 

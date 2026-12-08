@@ -8,16 +8,23 @@ of the text is fixed wording and IDs. It never applies a proposal: every proposa
 
 The items:
 
-    lead       one for each library item that was not scored done or met, grouping every ledger row and every issue about it;
-               addressed to the library the ledger row names (never guessed). One lead joins the rows left unknown with
+    lead       one for each library item (or objective) that was not scored done or met, grouping every ledger row and every issue
+               about it; addressed to the library the ledger row names (never guessed). One lead joins the rows left unknown with
                nothing behind them. A lesson (`improvement/1`) is a lead of its own.
-    look       one step under a lead: the item as planned, a ledger row, an issue, the outcome's own account, what the item
-               rests on. The steps are the lead's, in the order to look.
+    look       one further place to look under a lead, which LEARN names itself: what the plan item rests on; the item a lesson
+               concerns.
     proposal   a change to the receiving library's content or plan, only where an issue or a lesson supports it.
+    word       the legend (`legend: true`): what a lead, a look and a proposal are.
+
+WHAT WAS HANDED IN GOES BESIDE THE LEAD (revision 3, C1): the item as planned, the scorer's word and reason (a ledger row cited as
+`<row>#<key>` where it has a key), each issue logged and the outcome's own account are the lead's `beside` rows, carried text, outside
+its hash. So a lead is the same item, hash and all, from one cycle to the next while the same thing is open, whatever issue is logged
+or outcome handed in. `shown` holds only what LEARN itself says of the lead (`For`: the library addressed). A lead carries forward the
+`concerns` of the plan item it is about (and, as references, what that item sits `under`), so the receiving module can match it.
 
 An item's `detail` holds `addressed_to:<token>` and its key (what makes two items the same across cycles). `detail` is data for
-programs and is never printed; what a reader sees beside an item is its `shown` rows (For, Score, Reason, Issues). A step's `group`
-is its lead's ID, so a lead is printed with its steps directly under it; the leads are grouped by the library they are addressed to.
+programs and is never printed. A look's or a proposal's `group` is its lead's ID, so a lead is printed with them directly under it; the
+leads are grouped by the library they are addressed to.
 
 What the contract made awkward for this module is written down in docs/notes.md ("Phase: points settled while building").
 """
@@ -31,19 +38,26 @@ from .spine import REGISTRY, inputs, phasedoc, records
 from .spine.text import one_line
 
 TOKEN = "learn"
-LEAD, LOOK, PROPOSAL = "lead", "look", "proposal"
+LEAD, LOOK, PROPOSAL, WORD = "lead", "look", "proposal", "word"
 PREFIX = {LEAD: "LED", LOOK: "LOK", PROPOSAL: "PRP"}
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}")
 WORDS = re.compile(r"[a-z]+(?:-[a-z]+)*")
 HEXLIKE = re.compile(r"ln-[0-9a-f]{7,}")
 PLAIN_CAP = 380
+ROWS_LEFT = 8                                # the items the joined lead names beside it; the rest is a count
 # what an issue of each kind supports LEARN proposing; the other kinds (wrong, other) support a lead and nothing more
 PROPOSES = {
-    "missing": "Add to the prerequisites of {item} in {lib}: {what}",
-    "unclear": "Reword {item} in {lib}: {what}",
-    "blocked": "Plan first, before {item} in {lib}: {what}",
-    "slow": "Look at the timing suggestion of {item} in {lib}: {what}",
+    "missing": "Add to the prerequisites of {item}: {what}",
+    "unclear": "Reword {item}: {what}",
+    "blocked": "Plan first, before {item}: {what}",
+    "slow": "Look at the timing suggestion of {item}: {what}",
 }
+LEGEND = (
+    ("lead", "A lead says where to look to find out why something was not done or not met; what was handed in about it is written beside it."),
+    ("look", "A look is one more place to look under a lead, which LEARN names itself: what the plan item rests on, the item a lesson concerns."),
+    ("proposal", "A proposal is a change addressed to the module it concerns; it changes nothing until a person takes it in that module."),
+    ("why", "Nothing here says why: the scorer's and the writers' words are carried as they were written."),
+)
 RANK = {"item": 0, "objective": 1, "measure": 2}
 NO_WHY = "not done, and nothing was noted about why"
 GUIDE = "eval"
@@ -93,19 +107,23 @@ class Ctx:
 class Piece:
     """One item as it is wanted now: not yet numbered."""
 
-    def __init__(self, kind, key, text, to, rests=(), carried=False, recommended=False, because=None, cause=None, shown=()):
+    def __init__(self, kind, key, text, to, rests=(), carried=False, recommended=False, because=None, cause=None, shown=(),
+                 beside=(), concerns=(), also=(), legend=False):
         self.kind, self.key, self.text, self.to = kind, key, text, to
         self.rests, self.carried, self.recommended, self.because, self.cause = list(rests), carried, recommended, because, cause
         self.shown = [{"label": label, "text": text} for label, text in shown if text]
+        self.beside, self.concerns, self.also, self.legend = list(beside), sorted(set(concerns)), list(also), legend
+        self.detail = None
 
 
 class Lead:
     """What is wanted for one item: the lead, its steps and its proposals. `fam` is what makes the lead the same across cycles
     (the library and the item); `label` is how the item is named in the text of its steps."""
 
-    def __init__(self, fam, to, text, base=(), label=None, ctx=None, shown=(), causes=()):
+    def __init__(self, fam, to, text, base=(), label=None, ctx=None, shown=(), causes=(), beside=(), concerns=(), proposes=True):
         self.fam, self.to, self.text, self.base, self.ctx = fam, to, text, list(base), ctx
-        self.shown, self.causes = shown, list(causes)          # what is shown beside the lead; what it can cite, best first
+        self.shown, self.causes = shown, list(causes)          # what LEARN says of the lead; what it can cite, best first
+        self.beside, self.concerns, self.proposes = [r for r in beside if r], list(concerns), proposes   # what was handed in about it; what it is about
         self.key = f"lead {fam}"
         self.label = label or fam.split(" ", 1)[1]
         self.pieces = []
@@ -115,7 +133,9 @@ class Lead:
         self.pieces.append(Piece(LOOK, f"look {self.fam} {sub}", self.ctx.fit(f"{self.label}, " + text, src), to or self.to, rests, **more))
 
     def propose(self, sub, text, to, rests, cause):
-        self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=True, cause=cause, shown=[("For", to)]))
+        if self.proposes:
+            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=True, cause=cause, shown=[("For", to)],
+                                     concerns=self.concerns))
 
 
 def stamp(made_at):
@@ -126,8 +146,10 @@ def stamp(made_at):
 def split_key(item):
     """(addressed_to, key) of an item of a LEARN document, from its detail."""
     detail = item.get("detail") or ""
+    if not detail.startswith("addressed_to:"):
+        return None, (detail or None)                       # the legend is addressed to nobody: its detail is its key
     to, _, key = detail.partition(" ")
-    return (to[len("addressed_to:"):] if to.startswith("addressed_to:") else None), (key or None)
+    return to[len("addressed_to:"):], (key or None)
 
 
 def detail_of(to, key):
@@ -154,6 +176,8 @@ class Held:
         self.ledger_input, self.ledger = None, None
         self.guide = None
         self.plans = {}                  # (library token, item id) -> (Input, item): the newest document that holds it
+        self.dropped = {}                # (library token, item id) -> (Input, not_carried row): a superseding plan left it out (C8)
+        self.used = set()                # hashes of the outcomes a `beside` row names
         self.issues, self.outcomes, self.decisions, self.lessons, self.snaps = [], [], [], [], {}
         self._own()
         self._ledgers()
@@ -199,8 +223,14 @@ class Held:
                 continue
             if lib == GUIDE and self.ledger and inp.sha256 == self.ledger.guide:
                 self.guide = inp
+            if isinstance(inp.value.get("supersedes"), dict):
+                for row in inp.value.get("not_carried", []):
+                    if isinstance(row, dict) and isinstance(row.get("item"), str) and isinstance(row.get("why"), str):
+                        key = (lib, row["item"])
+                        if key not in self.plans:                      # a newer document of the library does carry it: not dropped
+                            self.dropped.setdefault(key, (inp, row))
             for item in inp.value.get("items", []):
-                if isinstance(item, dict) and isinstance(item.get("id"), str):
+                if isinstance(item, dict) and isinstance(item.get("id"), str) and (lib, item["id"]) not in self.dropped:
                     self.plans.setdefault((lib, item["id"]), (inp, item))
 
     def guide_holds(self, ident):
@@ -227,7 +257,6 @@ class Held:
             if found:
                 self.ctx.skip(inp, "the outcome is not whole: " + found[0], True)
                 continue
-            self.ctx.skip(inp, "an outcome goes to EVAL: LEARN shows its own account as carried text under the lead for its item", False)
             self.outcomes.append({"inp": inp, "rec": rec, "lib": library_of(rec["item"]["library"]), "item": rec["item"]["id"]})
         self.outcomes.sort(key=lambda o: (o["rec"]["made_at"], o["inp"].sha256))
         held = {}
@@ -373,8 +402,8 @@ def make_leads(held, ctx):
 
 
 def cite(held, kind, inp, rec=None, row=None):
-    """A cause that names a record handed in (17.5, A4): a ledger row by its `row`, an issue or an outcome by its hash (and its own
-    `id` where it has one), a record such as a lesson by its hash and its own `id`."""
+    """A cause that names a record handed in (17.5, A4): a ledger row by its citable ID (`<row>#<key>` where it has a key, C2), an
+    issue or an outcome by its hash (and its own `id` where it has one, C3), a record such as a lesson by its hash and its own `id`."""
     cause = {"kind": kind, "input": inp.sha256, "name": inp.name}
     own = row if row is not None else (rec or {}).get("id")
     if isinstance(own, str) and own:
@@ -382,68 +411,104 @@ def cite(held, kind, inp, rec=None, row=None):
     return cause
 
 
-def base_rests(held, lib, item, rows, issues=()):
-    """The (input hash, ID) rows an item rests on: the plan's item where that document was handed in, the ledger's rows of the item
-    (a ledger's `row` IDs are citable, A4) and the issues logged against it."""
+def base_rests(held, lib, item, rows):
+    """The (input hash, ID) rows a lead rests on: the plan's item where that document was handed in and the ledger's rows of the item
+    (every row of the ledger is citable, C2). Not the issues: an issue is beside the lead, and a new issue must not move the lead."""
     out = []
     plan = held.plans.get((lib, item))
     if plan is not None:
         out.append((plan[0].sha256, item))
     if held.ledger_input is not None:
-        out += [(held.ledger_input.sha256, row.row) for row in rows if row.citable]
-    out += [(issue["inp"].sha256, issue["lesson"]) for issue in issues]
+        out += [(held.ledger_input.sha256, row.cite) for row in rows if row.citable]
     return out
 
 
 def causes_of(held, rows, issues, outcomes):
-    """What a lead may cite as the cause of its being added or changed, best first: a ledger row, an issue, an outcome."""
+    """What a lead may cite as the cause of its being added or changed, best first: a ledger row, an issue, an outcome. The first is
+    the `cause`, the others are `also` (C3)."""
     found = []
     worst = sorted((r for r in rows if r.citable), key=lambda r: (r.settled, RANK[r.kind], r.row))
     if worst and held.ledger_input is not None:
-        found.append(cite(held, "ledger-row", held.ledger_input, row=worst[0].row))
+        found.append(cite(held, "ledger-row", held.ledger_input, row=worst[0].cite))
     found += [cite(held, "issue", i["inp"], i["rec"]) for i in issues[:1]]
     found += [cite(held, "outcome", o["inp"], o["rec"]) for o in outcomes[-1:]]
     return found
 
 
+def side(label, text, inp, ident=None, name=None, ctx=None):
+    """One `beside` row (C1): what an input says, as it was written, one line, with the hash of the input and its own ID."""
+    text = ctx.fit(text, name or inp.name, 400) if ctx else text
+    if not text.strip():
+        return None                                         # a row with no text is not a row (17.3: a text is not empty)
+    row = {"label": label, "text": text, "input": inp.sha256}
+    if isinstance(ident, str) and ident:
+        row["id"] = ident
+    return row
+
+
+def score_rows(held, ctx, rows):
+    """The `Scored` and `Reason` rows of the ledger rows of an item, the item's row first, then the measures', then the objective's."""
+    out = []
+    for row in sorted(rows, key=lambda r: (RANK[r.kind], r.row)):
+        word = row.score if row.kind == "item" else f"{row.score} ({row.row})"
+        out.append(side("Scored", word, held.ledger_input, row.cite, ctx=ctx))
+        if row.reason:
+            out.append(side("Reason", row.reason, held.ledger_input, row.cite, ctx=ctx))
+    return [r for r in out if r]
+
+
+def concerns_of(plan, lib):
+    """What the plan item says it is about (revision 3: `concerns`, a list of references and words) and what it sits `under` (its
+    parents in that document), the parents as `<token>:<id>` references the receiving module can match. Nothing is read from `detail`."""
+    if plan is None:
+        return []
+    item = plan[1]
+    found = [c for c in item.get("concerns", []) if isinstance(c, str)] if isinstance(item.get("concerns"), list) else []
+    if isinstance(item.get("under"), list):
+        found += [f"{lib}:{u}" for u in item["under"] if isinstance(u, str) and carriable(u)]
+    return found
+
+
 def item_lead(held, ctx, lib, item, rows, g):
-    base = base_rests(held, lib, item, rows, g["issues"])
+    base = base_rests(held, lib, item, rows)
     rows = sorted(rows, key=lambda r: (RANK[r.kind], r.row))
     worst = next((r for r in rows if not r.settled), None)
-    n = len(g["issues"])
-    lead = Lead(f"{lib} {item}", lib, f"Look into {item} of {lib}.", base, ctx=ctx,
-                shown=[("For", lib), ("Score", worst.score if worst else "not scored"), ("Issues", str(n))],
-                causes=causes_of(held, rows, g["issues"], g["outcomes"]))
     plan = held.plans.get((lib, item))
-    if plan is None:
-        lead.step("a-planned", f"as planned: the plan of {lib} was not handed in; the ledger names the item.")
-        if rows:
-            ctx.gap(f"GAP-plan-{lib}", f"The plan of {lib} was not handed in, so its items are named as the ledger names them.",
-                    f"hand in the phase document of {lib} that was scored", lib)
-    else:
-        lead.step("a-planned", "as planned: " + ctx.fit(plan[1].get("text", ""), plan[0].name), rests=[(plan[0].sha256, item)], carried=True)
-        if rows and rows[0].item_sha256 and plan[1].get("sha256") != rows[0].item_sha256:
-            ctx.gap(f"GAP-changed-{item}", f"{item} of {lib} reads differently now from the item that was scored.",
-                    "look at what changed in the plan since the ledger was made", "person")
-    for row in rows:
-        lead.step(f"b-row-{RANK[row.kind]} {row.row}", f"row {row.row} ({row.kind}).", rests=[(held.ledger_input.sha256, row.row)] if row.citable else [], carried=True,
-                  shown=[("Score", row.score), ("Reason", ctx.fit(row.reason, held.ledger_input.name))])
+    dropped = held.dropped.get((lib, item))
+    side_rows = []
+    if plan is not None:
+        side_rows.append(side("Planned", plan[1].get("text", ""), plan[0], item, ctx=ctx))
+    elif dropped is not None:
+        side_rows.append(side("Planned", str(dropped[1].get("text", "")), dropped[0], ctx=ctx))
+        why = dropped[1]["why"] + (f" ({dropped[1]['by']})" if isinstance(dropped[1].get("by"), str) else "")
+        side_rows.append(side("Not carried", why, dropped[0], ctx=ctx))
+    if held.ledger_input is not None:
+        side_rows += score_rows(held, ctx, rows)
     for issue in g["issues"]:
         rec = issue["rec"]
-        lead.step(f"c-{stamp(rec['made_at'])} {issue['lesson']}",
-                  ctx.fit(f"issue ({rec['kind']}) noted by {rec['by']} at {rec['made_at']}: {rec['what']}", issue["inp"].name),
-                  rests=[(issue["inp"].sha256, issue["lesson"])], carried=True, recommended=True,
-                  because="an issue logged against this item when the work was done")
+        side_rows.append(side("Issue", f"{rec['kind']}, {rec['by']}, {rec['made_at'][:10]}: {rec['what']}", issue["inp"], rec.get("id"), ctx=ctx))
+    if g["outcomes"]:
+        out = g["outcomes"][-1]
+        rec = out["rec"]
+        held.used.add(out["inp"].sha256)
+        side_rows.append(side("Outcome", f"{rec['result']}, {rec['by']}: " + (rec.get("what") or "no account was given"), out["inp"], rec.get("id"), ctx=ctx))
+    lead = Lead(f"{lib} {item}", lib, f"Look into {item} of {lib}.", base, ctx=ctx, shown=[("For", lib)],
+                causes=causes_of(held, rows, g["issues"], g["outcomes"]), beside=side_rows, concerns=concerns_of(plan, lib),
+                proposes=dropped is None)
+    if not base and g["issues"] and dropped is None:                # nothing but issues behind the lead: it rests on the issues
+        lead.base = [(i["inp"].sha256, i["lesson"]) for i in g["issues"]]
+    if plan is None and dropped is None and rows:
+        ctx.gap(f"GAP-plan-{lib}", f"The plan of {lib} was not handed in, so its items are named as the ledger names them.",
+                f"hand in the phase document of {lib} that was scored", lib)
+    if plan is not None and rows and rows[0].item_sha256 and plan[1].get("sha256") != rows[0].item_sha256:
+        ctx.gap(f"GAP-changed-{item}", f"{item} of {lib} reads differently now from the item that was scored.",
+                "look at what changed in the plan since the ledger was made", "person")
+    for issue in g["issues"]:
+        rec = issue["rec"]
         template = PROPOSES.get(rec["kind"])
         if template:
             said = ctx.fit(template.format(item=item, lib=lib, what=rec["what"]), issue["inp"].name, 380)
             lead.propose(issue["lesson"], said, lib, base + [(issue["inp"].sha256, issue["lesson"])], cite(held, "issue", issue["inp"], rec))
-    if g["outcomes"]:
-        out = g["outcomes"][-1]
-        rec = out["rec"]
-        lead.step("d-outcome", ctx.fit(f"the outcome's own account ({rec['result']}) by {rec['by']}: "
-                                       + (rec.get("what") or "no account was given"), out["inp"].name),
-                  carried=True, recommended=True, because="what the person who acted wrote about the item")
     if plan is not None:
         rests = [r.get("id") for r in plan[1].get("rests_on", []) if isinstance(r, dict) and isinstance(r.get("id"), str)]
         lines = [r for r in rests if r.startswith("ln-")]
@@ -459,39 +524,32 @@ def item_lead(held, ctx, lib, item, rows, g):
 
 
 def unknown_lead(held, ctx, unknown_rows):
-    n = len(unknown_rows)
     base = []
     for lib, item, rows in unknown_rows:
         base += base_rests(held, lib, item, rows)
     first = next((r for _, _, rows in unknown_rows for r in rows if r.citable), None)
+    side_rows = []
+    for lib, item, rows in unknown_rows[:ROWS_LEFT]:
+        for row in rows:
+            side_rows.append(side("Scored", f"unknown ({item} of {lib})", held.ledger_input, row.cite, ctx=ctx))
+    if len(unknown_rows) > ROWS_LEFT:
+        side_rows.append(side("Scored", f"unknown, and {len(unknown_rows) - ROWS_LEFT} more items", held.ledger_input, ctx=ctx))
+    n = len(unknown_rows)
     lead = Lead("eval rows-left", "eval", f"Rows left unknown: {n} {'item has' if n == 1 else 'items have'} no issue and no outcome behind "
-                f"{'it' if n == 1 else 'them'}.", base, label="rows left unknown", ctx=ctx,
-                shown=[("For", "eval"), ("Score", "unknown")], causes=[cite(held, "ledger-row", held.ledger_input, row=first.row)] if first else [])
-    names = [f"{item} ({lib})" for lib, item, _ in unknown_rows]
-    shown = ""
-    for k, name in enumerate(names):
-        more = f" and {len(names) - k} more"
-        if len(shown) + len(name) + len(more) + 40 > PLAIN_CAP:
-            shown += more
-            break
-        shown += (", " if shown else "") + name
-    lead.step("b-rows", "the items: " + shown + ".", carried=True)
-    ctx.gap("GAP-rows-unknown", f"{n} ledger rows are left unknown with nothing behind them.", "write the outcome of each item, or log "
+                f"{'it' if n == 1 else 'them'}.", base, label="rows left unknown",
+                ctx=ctx, shown=[("For", "eval")], causes=[cite(held, "ledger-row", held.ledger_input, row=first.cite)] if first else [],
+                beside=side_rows)
+    ctx.gap("GAP-rows-unknown", f"{len(unknown_rows)} ledger rows are left unknown with nothing behind them.", "write the outcome of each item, or log "
             "an issue against it", "person")
     return lead
 
 
 def no_item_lead(ctx, phase, issues):
     n = len(issues)
-    lead = Lead(f"{phase} no-item", phase, f"Look into {n} {'issue' if n == 1 else 'issues'} for {phase} that name no item.",
-                [(i["inp"].sha256, i["lesson"]) for i in issues], label=f"{phase} issue", ctx=ctx,
-                shown=[("For", phase), ("Issues", str(n))], causes=[cite(None, "issue", i["inp"], i["rec"]) for i in issues[:1]])
-    for issue in issues:
-        rec = issue["rec"]
-        lead.step(f"c-{stamp(rec['made_at'])} {issue['lesson']}",
-                  ctx.fit(f"({rec['kind']}) noted by {rec['by']} at {rec['made_at']}: {rec['what']}", issue["inp"].name),
-                  rests=[(issue["inp"].sha256, issue["lesson"])], carried=True, recommended=True,
-                  because="an issue logged when the work was done")
+    side_rows = [side("Issue", f"{i['rec']['kind']}, {i['rec']['by']}, {i['rec']['made_at'][:10]}: {i['rec']['what']}", i["inp"], i["rec"].get("id"), ctx=ctx)
+                 for i in issues]
+    lead = Lead(f"{phase} no-item", phase, f"Look into issues for {phase} that name no item.", [], label=f"{phase} issue", ctx=ctx,
+                shown=[("For", phase)], causes=[cite(None, "issue", i["inp"], i["rec"]) for i in issues[:1]], beside=side_rows)
     ctx.gap(f"GAP-no-item-{phase}", f"{n} issues for {phase} name no library item, so the lead names none.", "name the item in each issue",
             "person")
     return lead
@@ -511,10 +569,9 @@ def lesson_lead(held, ctx, lesson):
         found, checked, _, _, _ = find_item({"subject": src["subject"], "id": ident}, src["source_proposals"][0], snap, None)
         named = found if checked else None
     lead = Lead(f"{lib} lesson:{ident}", lib, f"Look into the lesson {ident} for {lib}.", rest, label=f"lesson {ident}", ctx=ctx,
-                shown=[("For", lib)], causes=[cite(held, "record", inp, lesson["rec"])])
-    lead.step("b-lesson", ctx.fit(f"by {src['author']} ({src['kind']}): {src['subject']}", inp.name), rests=rest, carried=True)
-    lead.step("c-says", ctx.fit("what it says: " + src["lessons"], inp.name), rests=rest, carried=True, recommended=True,
-              because="the lesson's own words")
+                shown=[("For", lib)], causes=[cite(held, "record", inp, lesson["rec"])],
+                beside=[side("Lesson", f"by {src['author']} ({src['kind']}): {src['subject']}", inp, ident, ctx=ctx),
+                        side("Says", src["lessons"], inp, ident, ctx=ctx)])
     if named:
         lead.step("a-item", f"the item it concerns is {named}, found in the {lib} catalogue.", rests=rest)
     else:
@@ -538,7 +595,9 @@ def numbers(items):
     top = {kind: 0 for kind in PREFIX}
     for item in items:
         kind = item.get("kind")
-        found = re.fullmatch(PREFIX.get(kind, "?") + r"-([0-9]{4,})", item.get("id", ""))
+        if kind not in PREFIX:
+            continue
+        found = re.fullmatch(PREFIX[kind] + r"-([0-9]{4,})", item.get("id", ""))
         if found:
             top[kind] = max(top[kind], int(found.group(1)))
     return top
@@ -546,8 +605,8 @@ def numbers(items):
 
 def make_item(ident, piece, group, state, rests):
     item = phasedoc.new_item(ident, piece.kind, piece.text, state=state, rests_on=rests_rows(rests), recommended=piece.recommended,
-                             because=piece.because, detail=detail_of(piece.to, piece.key), group=group, carried=piece.carried,
-                             shown=piece.shown)
+                             because=piece.because, detail=piece.detail or detail_of(piece.to, piece.key), group=group, carried=piece.carried,
+                             shown=piece.shown, beside=piece.beside, concerns=piece.concerns, legend=piece.legend)
     item["sha256"] = phasedoc.item_sha256(item)
     return item
 
@@ -584,7 +643,7 @@ def build(loaded, case, made_at):
                 rows_of.setdefault((lib, row.item), []).append(row)
         settled = {f"lead {lib} {item}" for (lib, item), rows in rows_of.items() if all(r.settled for r in rows)}
         settled.add("lead eval rows-left")
-    ledger_rows = {r.row for r in held.ledger.rows if r.citable} if held.ledger else set()
+    ledger_rows = {r.cite for r in held.ledger.rows if r.citable} if held.ledger else set()
 
     live = {}
     for item in old_items.values():
@@ -603,18 +662,34 @@ def build(loaded, case, made_at):
     stuck = {}
 
     def cause_for(lead):
-        """What the lead cites for being added or changed: a ledger row, an issue, an outcome or a lesson record handed in (A4),
-        else the item of a plan document it rests on. A cycle handed only a ledger and issues needs no plan document."""
-        for cause in lead.causes:
-            return cause
+        """(the cause, the further causes) the lead cites for being added or changed: a ledger row, an issue, an outcome or a lesson
+        record handed in (A4), the first as `cause` and the others as `also` (C3); else the item of a plan document it rests on. A cycle
+        handed only a ledger and issues needs no plan document."""
+        if lead.causes:
+            return lead.causes[0], lead.causes[1:]
         for h, i in lead.base:
             if h in doc_hashes:
-                return {"kind": "upstream-item", "input": h, "id": i, "name": by_hash[h].name}
-        return None
+                return {"kind": "upstream-item", "input": h, "id": i, "name": by_hash[h].name}, []
+        return None, []
+
+    def change_row(ident, what, cause, also):
+        row = {"item": ident, "change": what, "cause": cause}
+        if also:
+            row["also"] = list(also)
+        return row
+
+    def keep(was, item):
+        """The earlier item as it is, with what is beside it now: `beside` is outside the hash and a change of it alone is no change."""
+        out = {**was, "rests_on": item["rests_on"]}
+        out.pop("beside", None)
+        if item.get("beside"):
+            out["beside"] = item["beside"]
+        return out
 
     for key, lead in sorted(leads.items(), key=lambda p: (p[1].to, p[0])):
-        pieces = [Piece(LEAD, lead.key, lead.text, lead.to, lead.base, shown=lead.shown)] + sorted(lead.pieces, key=lambda p: (p.kind != LOOK, p.key))
-        cause = cause_for(lead)
+        pieces = [Piece(LEAD, lead.key, lead.text, lead.to, lead.base, shown=lead.shown, beside=lead.beside, concerns=lead.concerns)] \
+            + sorted(lead.pieces, key=lambda p: (p.kind != LOOK, p.key))
+        cause, also = cause_for(lead)
         lead_missing = False
         lead_id = None
         for piece in pieces:
@@ -635,13 +710,13 @@ def build(loaded, case, made_at):
                 if is_prop:
                     proposed[ident] = {"id": ident, "item": None, "change": "added", "text": piece.text, "cause": piece.cause, "carried": True}
                 elif not first:
-                    changes[ident] = {"item": ident, "change": "added", "cause": cause}
+                    changes[ident] = change_row(ident, "added", cause, also)
                 continue
             ident = was["id"]
             lead_id = ident if piece.kind == LEAD else lead_id
             item = make_item(ident, piece, group, was["state"], merged(rests_rows(piece.rests), was, handed))
             if item["sha256"] == was["sha256"]:
-                final[ident] = {**was, "rests_on": item["rests_on"]}
+                final[ident] = keep(was, item)
             elif was["state"] == "proposed":
                 final[ident] = item
                 if proposed.get(ident, {}).get("item", 1) is None:
@@ -650,7 +725,25 @@ def build(loaded, case, made_at):
                 stuck[lead.fam] = ("changed", lead)
             else:
                 final[ident] = item
-                changes[ident] = {"item": ident, "change": "changed", "cause": cause}
+                changes[ident] = change_row(ident, "changed", cause, also)
+    # the legend: what a lead, a look and a proposal are. It is made when the document holds any of them, and it is the same item every
+    # cycle. Added in a later cycle than the first, it cites what the first lead cites.
+    if any(i["kind"] in PREFIX and i["state"] != "retired" for i in final.values()):
+        first_lead = next(iter(leads.values()), None)
+        cause, also = cause_for(first_lead) if first_lead is not None else (None, [])
+        for word, text in LEGEND:
+            key, ident = f"legend {word}", f"WORD-{word}"
+            piece = Piece(WORD, key, text, None, legend=True)
+            piece.detail = key
+            item = make_item(ident, piece, None, "current", [])
+            was = live.get(key)
+            if was is not None and was["sha256"] == item["sha256"]:
+                continue
+            if not first and cause is None:
+                continue                                    # a later cycle that has nothing to cite for it leaves it as it was
+            final[ident] = item
+            if not first:
+                changes[ident] = change_row(ident, "added" if was is None else "changed", cause, also)
     for fam, (what, lead) in sorted(stuck.items()):
         ctx.gap(f"GAP-kept-{fam.replace(' ', '-')}"[:99], f"The lead for {lead.label} of {lead.to} could not be {what} here: nothing handed "
                 "in holds a ledger row, an issue, an outcome or a record to cite for it.", f"hand in the ledger, the issue or the record it rests on",
@@ -671,6 +764,12 @@ def build(loaded, case, made_at):
                             "hand in the ledger that scored the item, or have a person decide", "hub")
                     continue
                 final[i["id"]] = {**i, "state": "retired"}
+                if i["kind"] == LEAD:                      # what the ledger says of it now goes beside it, the plan's text as it was
+                    now = [r for r in held.ledger.rows if f"{library_of(r.library)} {r.item}" == fam]
+                    was_beside = i.get("beside", [])
+                    kept = [r for r in was_beside if r["label"] == "Planned"] + score_rows(held, ctx, now) \
+                        + [r for r in was_beside if r["label"] not in ("Planned", "Scored", "Reason")]
+                    final[i["id"]]["beside"] = kept
                 changes[i["id"]] = {"item": i["id"], "change": "retired", "cause": cause}
                 proposed.pop(i["id"], None)
     elif old is not None and any(i["state"] != "retired" for i in old_items.values()):
@@ -717,6 +816,10 @@ def build(loaded, case, made_at):
                 "hand in the guide document the ledger names", GUIDE)
     if held.ledger and not held.ledger.rows:
         ctx.gap("GAP-ledger-empty", "The ledger holds no row.", "hand in a filled ledger", GUIDE)
+    for out in held.outcomes:
+        if out["inp"].sha256 not in held.used:
+            ctx.skip(out["inp"], "an outcome goes to EVAL: it is shown beside a lead only where one is made for its item, and then only the newest"
+                     , False)
     for name in sorted(ctx.cuts):
         ctx.unused.append({"name": name, "why": "a text of it was cut at 400 characters", "fault": True})
     items = order(final)
@@ -737,7 +840,7 @@ def build(loaded, case, made_at):
 def retire_cause(item, held, ledger_rows, fam):
     """The cause of retiring an item: a row of the ledger now handed in (17.5, A4): the item's own row where it has one, else a row
     the item rested on, else the first row of the ledger."""
-    rows = [r.row for r in held.ledger.rows if r.citable and f"{library_of(r.library)} {r.item}" == fam]
+    rows = [r.cite for r in held.ledger.rows if r.citable and f"{library_of(r.library)} {r.item}" == fam]
     rested = [r["id"] for r in item.get("rests_on", []) if r["id"] in ledger_rows]
     pick = next(iter(sorted(rows)), None) or next(iter(rested), None) or next(iter(sorted(ledger_rows)), None)
     if pick is None:
@@ -760,10 +863,10 @@ def order(final):
 def assumptions(held, ctx):
     rows = []
     if held.ledger:
-        rows.append({"id": "ASM-scores", "text": "Every score and reason of the ledger is shown as the scorer wrote it: LEARN neither re-scores nor judges.",
-                     "stands_for": "EVAL's own reading of what was done against what was planned"})
-        rows.append({"id": "ASM-measures", "text": "A measure row is taken to concern the library and item its row names, and is grouped with that item.",
-                     "stands_for": "which item each measure belongs to"})
+        rows.append({"id": "ASM-scores", "text": "Every score and reason is shown as the scorer wrote it: LEARN does not re-score.",
+                     "stands_for": "EVAL's reading"})
+        rows.append({"id": "ASM-measures", "text": "A measure row concerns the item its row names.",
+                     "stands_for": "which item a measure belongs to"})
         if held.ledger.unknown_keys:
             rows.append({"id": "ASM-ledger-keys", "text": "The ledger holds keys this module does not read (" + ", ".join(held.ledger.unknown_keys[:8])
                          + ("..." if len(held.ledger.unknown_keys) > 8 else "") + "): they are left as they are and not used.",
@@ -793,14 +896,13 @@ def narrow_to(data, token):
     """The same document narrowed to the leads, steps and proposals addressed to one module; the headline says how many others
     were left out. A view (17.3, A8) for the receiving module: it carries `view_of`, the data hash of the full document, and
     `view_for`; it is never written with --out and is not a case document."""
-    keep = {i["id"] for i in data["items"] if split_key(i)[0] == token}
+    keep = {i["id"] for i in data["items"] if split_key(i)[0] == token or i.get("legend")}
     left = [i for i in data["items"] if i["id"] not in keep and i["kind"] in (LEAD, PROPOSAL) and i["state"] != "retired"]
     out = {k: v for k, v in data.items() if k not in ("text_sha256", "sha256", "for_a_person")}
     out["view_of"], out["view_for"] = data["sha256"], token
     out["items"] = [i for i in data["items"] if i["id"] in keep]
     out["changes"] = [c for c in data["changes"] if c["item"] in keep]
     out["proposed"] = [p for p in data["proposed"] if p["id"] in keep]
-    n = len(out["items"])
     mine = len([i for i in out["items"] if i["kind"] in (LEAD, PROPOSAL) and i["state"] != "retired"])
     out["headline"] = (f"For {token}: {mine} {'lead or proposal' if mine == 1 else 'leads and proposals'} addressed to it; "
                        f"{len(left)} addressed to other modules {'was' if len(left) == 1 else 'were'} left out.")

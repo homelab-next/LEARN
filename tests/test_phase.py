@@ -31,6 +31,13 @@ def to_of(item):
     return phase.split_key(item)[0]
 
 
+def lead_of(data, family):
+    """The lead of a family (`plans PLN-0004`): the one item."""
+    found = [i for i in items_of(data, "lead") if phase.split_key(i)[1] == f"lead {family}"]
+    assert len(found) == 1, family
+    return found[0]
+
+
 class Case(unittest.TestCase):
     """A first cycle of invented inputs in a folder of its own."""
 
@@ -58,48 +65,77 @@ class Leads(Case):
         for done in ("PLN-0001", "PLN-0002", "PLN-0010"):
             self.assertNotIn(f"lead plans {done}", leads)
 
-    def test_a_lead_groups_every_row_and_every_issue_of_its_item_in_time_order(self):
+    def test_a_lead_has_every_row_and_every_issue_of_its_item_beside_it_in_time_order(self):
         data, _, _ = make(self.paths)
-        steps = [i for i in items_of(data, "look") if "look plans PLN-0004 " in i["detail"]]
-        kinds = [phase.split_key(i)[1].split(" ")[3] for i in steps]
-        self.assertEqual(kinds[0], "a-planned")
-        self.assertEqual([k for k in kinds if k.startswith("b-row")], ["b-row-0", "b-row-2"])     # the item's row, then the measure's
-        self.assertEqual(kinds[-1][0], "c")
-        issues = [i for i in items_of(data, "look") if "look plans PLN-0004 c-" in i["detail"]]
-        self.assertEqual(len(issues), 1)
+        lead = lead_of(data, "plans PLN-0004")
+        self.assertEqual([r["label"] for r in lead["beside"]], ["Planned", "Scored", "Reason", "Scored", "Reason", "Issue"])
+        self.assertEqual([r["text"] for r in lead["beside"] if r["label"] == "Scored"], ["not-done", "not-met (M-01)"])   # the item's row, then the measure's
+        self.assertEqual([r["id"] for r in lead["beside"] if r["label"] == "Scored"], ["R-04", "M-01"])
+        self.assertEqual([i for i in items_of(data, "look") if "PLN-0004" in i["detail"]], [])        # nothing is repeated in a look
         later = self.dir / "issue-4.toml"
         fx.issue(self.dir, "issue-4.toml", "slow", "The answer took a week.", "PLN-0004", self.plan, made_at="2026-12-03T10:00:00Z")
         data, _, _ = make([*self.paths, later])
-        mine = [i for i in items_of(data, "look") if "look plans PLN-0004 c-" in i["detail"]]
-        self.assertEqual([phase.split_key(i)[1].split(" ")[3] for i in mine], sorted(phase.split_key(i)[1].split(" ")[3] for i in mine))
-        self.assertIn("2026-12-03", mine[0]["text"])
+        issues = [r["text"] for r in lead_of(data, "plans PLN-0004")["beside"] if r["label"] == "Issue"]
+        self.assertEqual(len(issues), 2)
+        self.assertIn("2026-12-03", issues[0])                                    # the earlier date first
+        self.assertIn("2026-12-04", issues[1])
 
-    def test_a_lead_is_addressed_to_the_library_of_its_ledger_row_and_shows_the_score_and_reason_as_carried_text(self):
+    def test_a_lead_is_addressed_to_the_library_of_its_ledger_row_and_carries_the_score_and_reason_beside_it(self):
         data, text, _ = make(self.paths)
-        lead = next(i for i in items_of(data, "lead") if i["detail"].endswith("lead plans PLN-0007"))
+        lead = lead_of(data, "plans PLN-0007")
         self.assertEqual(lead["detail"].split(" ")[0], "addressed_to:plans")
-        self.assertEqual({r["label"]: r["text"] for r in lead["shown"]}, {"For": "plans", "Score": "not-done", "Issues": "1"})
-        row = next(i for i in items_of(data, "look") if "b-row-0 R-07" in i["detail"])
-        self.assertTrue(row["carried"])
-        self.assertEqual({r["label"]: r["text"] for r in row["shown"]}, {"Score": "not-done", "Reason": "The restore could not be started."})
-        self.assertEqual(row["group"], lead["id"])
+        self.assertEqual(lead["shown"], [{"label": "For", "text": "plans"}])      # `shown` is what LEARN says; the rest is beside
+        ledger_hash = next(r["sha256"] for r in data["built_from"] if r["name"] == "ledger-1.toml")
+        scored = next(r for r in lead["beside"] if r["label"] == "Scored")
+        reason = next(r for r in lead["beside"] if r["label"] == "Reason")
+        self.assertEqual((scored["text"], scored["id"], scored["input"]), ("not-done", "R-07", ledger_hash))
+        self.assertEqual((reason["text"], reason["id"]), ("The restore could not be started.", "R-07"))
+        planned = next(r for r in lead["beside"] if r["label"] == "Planned")
+        self.assertEqual(planned["text"], "Test the restore of the reporting database from backup.")
+        self.assertEqual(planned["id"], "PLN-0007")
         self.assertNotIn("addressed_to", text.split("## 9. Data")[0])
-        planned = next(i for i in items_of(data, "look") if "PLN-0007 a-planned" in i["detail"])
-        self.assertIn("Test the restore of the reporting database from backup.", planned["text"])
+        self.assertIn("LED-", text)
+        self.assertIn(f"{lead['id']}: Planned: Test the restore of the reporting database from backup.; Scored: not-done; Reason: The restore could not be started.", text)
 
-    def test_where_to_look_first_is_the_issues_then_the_outcome_then_what_the_item_rests_on(self):
+    def test_a_correction_is_cited_by_its_row_and_key(self):
+        led = self.dir / "ledger-1.toml"
+        led.write_text(led.read_text(encoding="utf-8") + '\n[[row]]\nrow = "R-04"\nkey = "R-04-b"\nreplaces = "R-04"\nlibrary = "plans"\n'
+                       'item = "PLN-0004"\nscore = "partly"\nreason = "A later look."\nevidence = []\n', encoding="utf-8")
+        data, _, _ = make(self.paths)
+        lead = lead_of(data, "plans PLN-0004")
+        self.assertIn("R-04#R-04-b", [r["id"] for r in lead["beside"] if r["label"] == "Scored"])
+        self.assertIn("R-04#R-04-b", [r["id"] for r in lead["rests_on"]])
+        self.assertNotIn("not-done", [r["text"] for r in lead["beside"]])
+
+    def test_what_was_handed_in_is_beside_the_lead_in_the_order_planned_scored_issue_outcome(self):
         outcome = self.dir / "outcome-1.toml"
         outcome.write_text(
             'schema = "phase-outcome/1"\nresult = "not-done"\nby = "person:duty analyst"\nmade_at = "2026-12-07T10:00:00Z"\n'
             f'\n[item]\nlibrary = "plans"\nid = "PLN-0007"\nsha256 = "{self.plan["items"][6]["sha256"]}"\n', encoding="utf-8")
         data, _, _ = make([*self.paths, outcome])
-        mine = [i for i in items_of(data, "look") if "look plans PLN-0007 " in i["detail"]]
-        self.assertEqual([phase.split_key(i)[1].split(" ")[3][0] for i in mine], ["a", "b", "c", "d"])
-        recommended = [i for i in mine if i.get("recommended")]
-        self.assertEqual([phase.split_key(i)[1].split(" ")[3][0] for i in recommended], ["c", "d"])
-        self.assertTrue(all("because" in i for i in recommended))
-        self.assertIn(outcome.name, [r["name"] for r in data["unused"]])
-        self.assertFalse(next(r for r in data["unused"] if r["name"] == outcome.name)["fault"])
+        lead = lead_of(data, "plans PLN-0007")
+        self.assertEqual([r["label"] for r in lead["beside"]], ["Planned", "Scored", "Reason", "Issue", "Outcome"])
+        row = lead["beside"][-1]
+        self.assertEqual(row["text"], "not-done, person:duty analyst: no account was given")
+        self.assertEqual(row["input"], next(r["sha256"] for r in data["built_from"] if r["name"] == outcome.name))
+        self.assertNotIn(outcome.name, [r["name"] for r in data["unused"]])         # an outcome a `beside` row names is used
+        self.assertEqual([i for i in items_of(data, "look") if "PLN-0007" in i["detail"]], [])
+
+    def test_an_outcome_no_lead_shows_is_set_aside_and_only_the_newest_is_shown(self):
+        def outcome(name, item, result, made_at):
+            sha = next(i["sha256"] for i in self.plan["items"] if i["id"] == item)
+            path = self.dir / name
+            path.write_text(f'schema = "phase-outcome/1"\nresult = "{result}"\nby = "person:duty analyst"\nmade_at = "{made_at}"\n'
+                            f'\n[item]\nlibrary = "plans"\nid = "{item}"\nsha256 = "{sha}"\n', encoding="utf-8")
+            return path
+        paths = [outcome("outcome-1.toml", "PLN-0007", "not-done", "2026-12-07T10:00:00Z"),
+                 outcome("outcome-2.toml", "PLN-0007", "done", "2026-12-08T10:00:00Z"), outcome("outcome-3.toml", "PLN-0001", "done", "2026-12-07T10:00:00Z")]
+        data, _, code = make([*self.paths, *paths])
+        self.assertEqual(code, 0)
+        lead = lead_of(data, "plans PLN-0007")
+        self.assertEqual([r["text"] for r in lead["beside"] if r["label"] == "Outcome"], ["done, person:duty analyst: no account was given"])
+        unused = {r["name"]: r["fault"] for r in data["unused"]}
+        self.assertEqual((unused["outcome-1.toml"], unused["outcome-3.toml"], "outcome-2.toml" in unused), (False, False, False))
 
     def test_rows_left_unknown_with_nothing_behind_them_join_one_lead_not_one_each(self):
         data, _, _ = make(self.paths)
@@ -107,7 +143,8 @@ class Leads(Case):
         self.assertEqual(len(joined), 1)
         self.assertEqual(to_of(joined[0]), "eval")
         self.assertIn("2 items", joined[0]["text"])
-        self.assertIn("PLN-0008", next(i for i in items_of(data, "look") if "rows-left" in i["detail"])["text"])
+        self.assertEqual([r["text"] for r in joined[0]["beside"]], ["unknown (PLN-0008 of plans)", "unknown (PLN-0009 of plans)"])
+        self.assertEqual(items_of(data, "look") and [i for i in items_of(data, "look") if "rows-left" in i["detail"]], [])
         self.assertIn("GAP-rows-unknown", {g["id"] for g in data["gaps"]})
 
     def test_an_unknown_row_with_an_issue_behind_it_is_a_lead_of_its_own(self):
@@ -115,8 +152,9 @@ class Leads(Case):
         data, _, _ = make([*self.paths, issue])
         keys = [phase.split_key(i)[1] for i in items_of(data, "lead")]
         self.assertIn("lead plans PLN-0008", keys)
-        self.assertIn("PLN-0009", next(i for i in items_of(data, "look") if "rows-left" in i["detail"])["text"])
-        self.assertNotIn("PLN-0008", next(i for i in items_of(data, "look") if "rows-left" in i["detail"])["text"])
+        joined = " ".join(r["text"] for r in lead_of(data, "eval rows-left")["beside"])
+        self.assertIn("PLN-0009", joined)
+        self.assertNotIn("PLN-0008", joined)
 
     def test_the_address_is_never_guessed_from_an_id_prefix(self):
         led = self.dir / "ledger-1.toml"
@@ -165,8 +203,8 @@ class Proposals(Case):
                       "Look at the timing suggestion of PLN-0006"):
             self.assertIn(start, joined)
         self.assertNotIn("wrong", joined)
-        # the two issues that support no proposal are still shown under the lead
-        looks = " | ".join(i["text"] for i in items_of(data, "look") if "PLN-0006" in i["detail"])
+        # the two issues that support no proposal are still shown beside the lead
+        looks = " | ".join(r["text"] for r in lead_of(data, "plans PLN-0006")["beside"] if r["label"] == "Issue")
         self.assertIn("Something is wrong.", looks)
         self.assertIn("Something is other.", looks)
 
@@ -233,7 +271,7 @@ class Masks(Case):
         self.assertIn("The list was done late and then accepted.", said)
         self.assertNotIn("\u00b7", text)
         self.assertNotIn("ASM-dot", {a["id"] for a in data["assumptions"]})
-        self.assertIn("The list was done late and then accepted.", " ".join(i["text"] for i in items_of(data, "look")))
+        self.assertIn("The list was done late and then accepted.", " ".join(r["text"] for r in lead_of(data, "plans PLN-0006")["beside"]))
 
     def test_a_proposal_that_holds_done_applied_adopted_accepted_passes_both_checkers_unchanged(self):
         said = "The change was done, applied, adopted and accepted already; ffffffff00 is the build."
@@ -262,20 +300,21 @@ class Masks(Case):
 class HandOn(Case):
     def test_for_narrows_to_one_module_and_says_how_many_others_were_left_out(self):
         data, text, _ = make(self.paths, token="eval")
-        self.assertEqual({to_of(i) for i in data["items"]}, {"eval"})
+        self.assertEqual({to_of(i) for i in data["items"] if not i.get("legend")}, {"eval"})
         self.assertIn("10 addressed to other modules were left out", data["headline"])
         data, text, _ = make(self.paths, token="plans")
-        self.assertEqual({to_of(i) for i in data["items"]}, {"plans"})
+        self.assertEqual({to_of(i) for i in data["items"] if not i.get("legend")}, {"plans"})
         self.assertIn("1 addressed to other modules was left out", data["headline"])
         self.assertEqual(len([r for r in data["proposed"]]), 4)
 
     def test_without_for_everything_is_there_grouped_by_library(self):
         data, text, _ = make(self.paths)
-        self.assertEqual({to_of(i) for i in data["items"]}, {"eval", "plans"})
+        self.assertEqual({to_of(i) for i in data["items"] if not i.get("legend")}, {"eval", "plans"})
         leads = {i["id"] for i in items_of(data, "lead")}
         # a lead is grouped by the library it is addressed to; a step (and a proposal for the same library) is grouped under its lead
         self.assertEqual({i["group"] for i in items_of(data, "lead")}, {"for eval", "for plans"})
         self.assertTrue(all(i["group"] in leads for i in items_of(data, "look") + items_of(data, "proposal")))
+        self.assertTrue(all(i["legend"] is True and "group" not in i for i in items_of(data, "word")))
         self.assertLess(text.index("**for eval**"), text.index("**for plans**"))
 
     def test_the_view_of_a_module_is_itself_a_document_the_checkers_pass_alone(self):
@@ -338,16 +377,25 @@ class Cycles(Case):
         # a retired lead's proposals leave the proposed rows
         self.assertEqual({r["id"] for r in data["proposed"]} & retired, set())
 
-    def test_a_lead_is_the_same_while_it_concerns_the_same_item(self):
+    def test_a_lead_is_the_same_while_it_concerns_the_same_item_whatever_issue_is_logged(self):
         first = self.first()
         before = phasedoc.parse(first)[0]
         fx.issue(self.dir, "issue-4.toml", "slow", "The answer took a week.", "PLN-0005", self.plan, made_at="2026-12-09T10:00:00Z")
-        data, _, _ = make([*self.paths, self.dir / "issue-4.toml", first], made_at=fx.T2)
+        fx.issue(self.dir, "issue-5.toml", "other", "Nobody had the key.", "PLN-0006", self.plan, made_at="2026-12-02T10:00:00Z")
+        data, _, _ = make([*self.paths, self.dir / "issue-4.toml", self.dir / "issue-5.toml", first], made_at=fx.T2)
         ids = {phase.split_key(i)[1]: i["id"] for i in items_of(before, "lead")}
         now = {phase.split_key(i)[1]: i["id"] for i in items_of(data, "lead")}
         self.assertEqual(ids, now)
-        self.assertEqual({c["change"] for c in data["changes"]}, {"added", "changed"})
-        self.assertTrue(all(c["cause"]["kind"] in ("ledger-row", "issue") for c in data["changes"]))
+        self.assertEqual(data["changes"], [])                      # a new issue is beside the lead: no lead changed
+        old = {i["id"]: i for i in before["items"]}
+        for lead in items_of(data, "lead"):
+            self.assertEqual(lead["sha256"], old[lead["id"]]["sha256"])
+            kept = {k: v for k, v in lead.items() if k != "beside"}
+            self.assertEqual(kept, {k: v for k, v in old[lead["id"]].items() if k != "beside"})     # the item is byte for byte the same
+        self.assertEqual(len(lead_of(data, "plans PLN-0005")["beside"]), len(lead_of(before, "plans PLN-0005")["beside"]) + 1)
+        self.assertEqual(len(lead_of(data, "plans PLN-0006")["beside"]), len(lead_of(before, "plans PLN-0006")["beside"]) + 1)
+        for family in ("plans PLN-0003", "plans PLN-0007", "eval rows-left"):         # an untouched lead is identical, beside and all
+            self.assertEqual(lead_of(data, family)["beside"][-1], lead_of(before, family)["beside"][-1])
         self.assertEqual(len(data["proposed"]), len(before["proposed"]) + 1)      # the new issue's proposal waits, not a change
 
     def test_a_retired_lead_never_returns_a_new_lead_is_made_when_the_item_is_undone_again(self):
@@ -383,14 +431,17 @@ class Inputs(Case):
         self.assertEqual(code, 0)
         self.assertEqual(len(items_of(data, "lead")), 6)           # no lesson
         self.assertTrue({"GAP-plan-plans", "GAP-guide"} <= {g["id"] for g in data["gaps"]})
-        self.assertIn("the plan of plans was not handed in", items_of(data, "look")[1]["text"] + items_of(data, "look")[0]["text"])
+        self.assertNotIn("Planned", [r["label"] for r in lead_of(data, "plans PLN-0004")["beside"]])   # no plan was handed in: none is shown
+        self.assertEqual(items_of(data, "look"), [])
 
     def test_handed_only_issues(self):
         data, _, code = make(self.only("issue-1.toml", "issue-2.toml", "issue-3.toml"))
         self.assertEqual(code, 0)
         self.assertEqual(len(items_of(data, "lead")), 3)
         self.assertIn("GAP-no-ledger", {g["id"] for g in data["gaps"]})
-        self.assertEqual({r["label"]: r["text"] for r in items_of(data, "lead")[0]["shown"]}["Score"], "not scored")
+        first = items_of(data, "lead")[0]
+        self.assertEqual(first["shown"], [{"label": "For", "text": "plans"}])
+        self.assertEqual([r["label"] for r in first["beside"]], ["Issue"])
 
     def test_issues_that_name_no_item_make_one_lead_for_the_module_and_a_gap(self):
         path = fx.issue(self.dir, "issue-0.toml", "other", "Something got in the way.", phase="harden")
@@ -445,7 +496,7 @@ class Inputs(Case):
             self.assertEqual([r["effect"] for r in after["read"] if r["kind"] == "decision"], [effect])
             self.assertEqual(next(i for i in after["items"] if i["id"] == prop["id"])["state"], state)
 
-    def test_an_outcome_never_edits_an_item(self):
+    def test_an_outcome_never_edits_an_item_it_goes_beside_the_lead(self):
         outcome = self.dir / "outcome-9.toml"
         outcome.write_text('schema = "phase-outcome/1"\nresult = "done"\nby = "person:operator"\nmade_at = "2026-12-09T10:00:00Z"\n'
                            f'\n[item]\nlibrary = "plans"\nid = "PLN-0007"\nsha256 = "{self.plan["items"][6]["sha256"]}"\n', encoding="utf-8")
@@ -453,11 +504,12 @@ class Inputs(Case):
         run(["phase", *map(str, self.paths), "--made-at", fx.T1, "--out", str(first)])
         before = phasedoc.parse(first / "LEARN_20261208T090000Z.md")[0]
         after, _, _ = make([*self.paths, outcome, first / "LEARN_20261208T090000Z.md"], made_at=fx.T2)
-        kept = {i["id"]: i["sha256"] for i in after["items"]}
-        self.assertEqual({i["id"]: i["sha256"] for i in before["items"]}.items() - kept.items(), set())
-        # what the person wrote is shown under the lead as one more step: no item that was there is edited
-        self.assertEqual([c["change"] for c in after["changes"]], ["added"])
-        self.assertIn("d-outcome", next(i for i in after["items"] if i["id"] == after["changes"][0]["item"])["detail"])
+        self.assertEqual({i["id"]: (i["sha256"], i["state"]) for i in before["items"]}, {i["id"]: (i["sha256"], i["state"]) for i in after["items"]})
+        self.assertEqual(after["changes"], [])                      # handing in an outcome changes `beside` and nothing else
+        lead = lead_of(after, "plans PLN-0007")
+        self.assertEqual(lead["beside"][-1]["label"], "Outcome")
+        self.assertEqual(lead["beside"][:-1], lead_of(before, "plans PLN-0007")["beside"])
+        self.assertNotIn(outcome.name, [r["name"] for r in after["unused"]])
 
 
 class Rules(Case):
@@ -496,7 +548,8 @@ class Rules(Case):
         self.assertIn("because the host was down", text)             # carried as it was written
         above = phasedoc.text_above(text)
         carried = sorted({s for i in [*data["items"], *data["proposed"], *data["for_a_person"]] if i.get("carried")
-                          for s in (i.get("text"),) if s}, key=len, reverse=True)
+                          for s in (i.get("text"),) if s} | {r["text"] for i in data["items"] for r in i.get("beside", [])},
+                         key=len, reverse=True)
         for said in carried:
             above = above.replace(said, " ")
         for said in (r["why"] for r in data["unused"]):
@@ -536,7 +589,14 @@ class Examples(unittest.TestCase):
         self.assertEqual(sorted(phase.split_key(i)[1] for i in retired), ["lead plans PLN-0004", "lead plans PLN-0007"])
         before = {i["id"]: i for i in first["items"]}
         same = [i for i in second["items"] if i["id"] in before and before[i["id"]]["sha256"] == i["sha256"] and i["state"] == before[i["id"]]["state"]]
-        self.assertEqual((len(first["items"]), len(second["items"]), len(same), len(second["changes"])), (28, 28, 17, 11))
+        self.assertEqual((len(first["items"]), len(second["items"]), len(second["changes"])), (15, 15, 4))
+        self.assertEqual(len(same), 11)                       # every item that is not retired is the same item, hash and all
+        self.assertEqual(len([i for i in second["items"] if before[i["id"]] == i]), 6)      # byte for byte: the rest differ in the hash of the ledger they cite
+        for lead in items_of(second, "lead"):
+            old = before[lead["id"]]
+            self.assertEqual(lead["sha256"], old["sha256"])
+            self.assertEqual([(r["label"], r["text"], r.get("id")) for r in lead["beside"] if r["label"] != "Scored" and r["label"] != "Reason"],
+                             [(r["label"], r["text"], r.get("id")) for r in old["beside"] if r["label"] != "Scored" and r["label"] != "Reason"])
 
     def test_they_hold_no_path_address_or_name_of_a_real_place(self):
         text = "".join(p.read_text(encoding="utf-8") for p in self.SHIPPED.rglob("*") if p.is_file())
@@ -556,7 +616,7 @@ class Describe(unittest.TestCase):
         said = describe.build()
         self.assertEqual(set(said["phase"]) - {"forms"}, set(["inputs", "item_kinds", "id_shape", "same_thing", "catalogues", "siblings",
                                                              "reference_content", "case_work", "complete_input", "view"]))
-        self.assertEqual(said["part17_revision"], 2)
+        self.assertEqual(said["part17_revision"], 3)
         self.assertEqual(said["phase"]["view"]["option"], "--for")
         self.assertTrue(set(said["phase"]["view"]["values"]) <= set(REGISTRY.modules))
         self.assertEqual(said["phase"]["item_kinds"], ["lead", "look", "proposal"])

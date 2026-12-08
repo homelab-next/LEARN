@@ -12,8 +12,9 @@ The shape it is held to is what EVAL writes (`evallib ledger new`, and the examp
 
 Nothing here scores anything: the words are the scorer's and are carried as they were written. A row that cannot be read (a
 blank score is one: nothing was scored) is left out and counted, never a refusal and never a traceback. Objectives are
-written under their own list, `[[objective]]`; the checkers cite only a row of the list `row` (17.5, A4), so an objective is read and
-grouped with its item but is never cited. A correction is a new row that has the same `row`, a new unique `key` and `replaces`, the
+written under their own list, `[[objective]]`; since revision 3 (C2) the registry lists both `row` and `objective` as citable, so an
+objective is read, grouped with its item and cited like any row. A row is cited as `<row>#<key>` where it has a `key`, else as `<row>`
+(`Row.cite`). A correction is a new row that has the same `row`, a new unique `key` and `replaces`, the
 `key` of the row it replaces (a row with no `key` is called by its `row`); the replaced row is set aside. A row marked `unplanned` that names no item is a record, not a lead: it is
 counted and left out of the leads. A key LEARN does not know is kept in `unknown_keys` and said in a note.
 """
@@ -49,11 +50,17 @@ class Row:
     def __init__(self, row, library, item, item_sha256, score, kind, reason, unplanned, replaces, key=None, citable=True):
         self.row, self.library, self.item, self.item_sha256 = row, library, item, item_sha256
         self.score, self.kind, self.reason, self.unplanned, self.replaces, self.key = score, kind, reason, unplanned, replaces, key
-        self.citable = citable                      # a row of the list `row` can be cited; an objective cannot (A4)
+        self.listed = True
+        self.citable = citable                      # revision 3 (C2): a row of either list can be cited
 
     @property
     def settled(self):
         return self.score in SETTLED
+
+    @property
+    def cite(self):
+        """How a cause or a `rests_on` row cites it (17.4, C2): `<row>#<key>` where it has a `key`, else `<row>`."""
+        return f"{self.row}#{self.key}" if self.key else self.row
 
     @property
     def called(self):
@@ -111,7 +118,7 @@ def read(value):
     """(Ledger, None), or (None, why) for a record that cannot be held as a ledger at all."""
     if not isinstance(value, dict) or value.get("schema") != SCHEMA:
         return None, "not a ledger"
-    rows = value.get("row")
+    rows = value.get("row", [] if isinstance(value.get("objective"), list) else None)      # `row` and `objective` are each optional
     if not isinstance(rows, list):
         return None, "a ledger with no list of rows"
     objectives = value.get("objective") if isinstance(value.get("objective"), list) else []
@@ -130,7 +137,7 @@ def read(value):
         if row is None:
             bad.append(why)
             continue
-        row.citable = citable
+        row.listed = citable                            # the list it came from: `row` or `objective`
         kept.append(row)
     if len(rows) > ROWS_CAP:
         bad.append(f"cut: {len(rows) - ROWS_CAP} rows after the first {ROWS_CAP} were not read")
@@ -139,10 +146,10 @@ def read(value):
     for row in kept:
         if row.called in replaced:
             continue                                    # a correction names it: the earlier row is set aside
-        if (row.row, row.citable) in seen:
+        if (row.row, row.listed) in seen:
             bad.append(f"{row.row}: the ID is used twice, the later row is left out")
             continue
-        seen.add((row.row, row.citable))
+        seen.add((row.row, row.listed))
         live.append(row)
     planned = [r for r in live if r.item]
     plain = {k for k in unknown if carriable(k)}
