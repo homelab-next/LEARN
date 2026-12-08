@@ -1,17 +1,21 @@
 """A filled `eval-ledger/1` (EVAL's scored ledger) read as HOSTILE input, for `learn phase`.
 
-The shape it is held to (it is written by EVAL, which is built apart from this library, so this is the shape LEARN was told):
-the top keys `schema`, `guide` (the data hash of the guide it was scored against), `by`, `made_at`, and a list of `[[row]]`
-tables. A row has `row` (its own ID), `library`, `item`, `item_sha256`, `score`, `reason`, `evidence`, and optionally
-`unplanned`, `replaces` and, for an objective, `read`. The score words:
+The shape it is held to is what EVAL writes (`evallib ledger new`, and the examples EVAL ships). The top keys are `schema`,
+`guide` (the data hash of the guide it was scored against), `by`, `made_at`, and a list of `[[row]]` tables. A row has `row`
+(its own ID, the one a lead can rest on), `kind` (`row`, `measure-row`; an objective has none and holds `read`), `library`,
+`item`, `item_sha256`, `score`, `reason`, `evidence`, and optionally `key`, `replaces` (the `key` of the row it replaces),
+`unplanned` and, for an objective, `read`. The score words:
 
     an item       done, done-differently, partly, not-done, not-applicable, unknown
-    a measure     met, not-met, no-value, no-target
-    an objective  met, partly-met, not-met, unknown   (it carries `read`)
+    a measure     met, not-met, no-value, no-target, unknown
+    an objective  met, partly-met, not-met, unknown   (it holds `read`)
 
-Nothing here scores anything: the words are the scorer's and are carried as they were written. A row that cannot be read is
-left out and counted, never a refusal and never a traceback. A row that no other row replaces is a row; a row that another
-names in `replaces` is set aside.
+Nothing here scores anything: the words are the scorer's and are carried as they were written. A row that cannot be read (a
+blank score is one: nothing was scored) is left out and counted, never a refusal and never a traceback. Objectives are
+written under their own list, `[[objective]]`; the checkers cite only a row of the list `row` (17.5, A4), so an objective is read and
+grouped with its item but is never cited. A correction is a new row that has the same `row`, a new unique `key` and `replaces`, the
+`key` of the row it replaces (a row with no `key` is called by its `row`); the replaced row is set aside. A row marked `unplanned` that names no item is a record, not a lead: it is
+counted and left out of the leads. A key LEARN does not know is kept in `unknown_keys` and said in a note.
 """
 
 import re
@@ -21,11 +25,13 @@ from .spine.text import HEX, is_time, one_line
 
 SCHEMA = "eval-ledger/1"
 ITEM_SCORES = ("done", "done-differently", "partly", "not-done", "not-applicable", "unknown")
-MEASURE_SCORES = ("met", "not-met", "no-value", "no-target")
+MEASURE_SCORES = ("met", "not-met", "no-value", "no-target", "unknown")
 OBJECTIVE_SCORES = ("met", "partly-met", "not-met", "unknown")
 # a score that needs no look: the work is done, the target met, or nothing applies
 SETTLED = ("done", "met", "not-applicable", "no-target")
 ROWS_CAP = 5000
+TOP_KEYS = ("schema", "guide", "by", "made_at", "row", "objective")
+ROW_KEYS = ("row", "kind", "key", "replaces", "unplanned", "library", "item", "item_sha256", "score", "reason", "evidence", "read")
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}")
 WORDS = re.compile(r"[a-z]+(?:-[a-z]+)*")
 # a run of seven or more hex digits that holds a digit, or any run of 32: what a checker takes for a hash or the prefix of one
@@ -33,29 +39,45 @@ HEXLIKE = re.compile(r"(?<![0-9A-Fa-f])(?=[0-9a-fA-F]*[0-9])[0-9a-fA-F]{7,}(?![0
 
 
 def carriable(*parts):
-    """Whether IDs can be written into an item's detail: plain tokens, and none of the outcome words (a detail holds none)."""
-    return all(isinstance(p, str) and TOKEN.fullmatch(p) and not (set(WORDS.findall(p.lower())) & set(phasedoc.OUTCOME_WORDS))
-               and not HEXLIKE.search(p) and not (phasedoc._CLOCK.search(p) or phasedoc._COMPACT.search(p) or phasedoc._PATH.search(p))
-               for p in parts)
+    """Whether IDs can be written into an item as they are: plain tokens, with nothing in them a checker takes for a hash, a
+    time or a path."""
+    return all(isinstance(p, str) and TOKEN.fullmatch(p) and not HEXLIKE.search(p)
+               and not (phasedoc._CLOCK.search(p) or phasedoc._COMPACT.search(p) or phasedoc._PATH.search(p)) for p in parts)
 
 
 class Row:
-    def __init__(self, row, library, item, item_sha256, score, kind, reason, unplanned, replaces):
+    def __init__(self, row, library, item, item_sha256, score, kind, reason, unplanned, replaces, key=None, citable=True):
         self.row, self.library, self.item, self.item_sha256 = row, library, item, item_sha256
-        self.score, self.kind, self.reason, self.unplanned, self.replaces = score, kind, reason, unplanned, replaces
+        self.score, self.kind, self.reason, self.unplanned, self.replaces, self.key = score, kind, reason, unplanned, replaces, key
+        self.citable = citable                      # a row of the list `row` can be cited; an objective cannot (A4)
 
     @property
     def settled(self):
         return self.score in SETTLED
 
+    @property
+    def called(self):
+        """What another row's `replaces` calls this row: its `key`, else its `row`."""
+        return self.key or self.row
+
 
 class Ledger:
-    def __init__(self, made_at, by, guide, rows, bad):
+    def __init__(self, made_at, by, guide, rows, bad, unknown_keys=(), unplanned=0):
         self.made_at, self.by, self.guide, self.rows, self.bad = made_at, by, guide, rows, bad
+        self.unknown_keys, self.unplanned = sorted(unknown_keys), unplanned
 
 
 def _text(value):
     return one_line(value)[0] if isinstance(value, str) else ""
+
+
+def _kind_of(raw, score):
+    """(kind, the words of that kind): the row's own `kind` or its `read` says what it is; else the score word does."""
+    if "read" in raw or raw.get("kind") == "objective":
+        return "objective", OBJECTIVE_SCORES
+    if raw.get("kind") == "measure-row" or (raw.get("kind") in (None, "") and score in MEASURE_SCORES and score != "unknown"):
+        return "measure", MEASURE_SCORES
+    return "item", ITEM_SCORES
 
 
 def _row(raw):
@@ -64,26 +86,25 @@ def _row(raw):
         return None, "a row that is not a table"
     ident = raw.get("row")
     if not carriable(ident):
-        return None, "a row with no plain ID LEARN can carry (no outcome word in it)"
+        return None, "a row with no plain ID LEARN can carry"
     score = raw.get("score")
-    if not isinstance(score, str):
-        return None, f"{ident}: no score"
-    if raw.get("read") not in (None, ""):
-        kind, words = "objective", OBJECTIVE_SCORES
-    elif score in MEASURE_SCORES:
-        kind, words = "measure", MEASURE_SCORES
-    else:
-        kind, words = "item", ITEM_SCORES
+    if not isinstance(score, str) or not score:
+        return None, f"{ident}: not scored"
+    kind, words = _kind_of(raw, score)
     if score not in words:
         return None, f"{ident}: the score is not one the ledger has"
     item = raw.get("item")
-    if not carriable(item):
+    unplanned = raw.get("unplanned") is True
+    if unplanned and item in (None, ""):
+        item = ""
+    elif not carriable(item):
         return None, f"{ident}: no plain item ID LEARN can carry"
     sha = raw.get("item_sha256")
-    replaces = raw.get("replaces")
+    replaces, key = raw.get("replaces"), raw.get("key")
     return Row(ident, _text(raw.get("library")), item, sha if isinstance(sha, str) and HEX.fullmatch(sha) else None, score, kind,
-               _text(raw.get("reason")), raw.get("unplanned") is True,
-               replaces if isinstance(replaces, str) and TOKEN.fullmatch(replaces) else None), None
+               _text(raw.get("reason")), unplanned,
+               replaces if isinstance(replaces, str) and TOKEN.fullmatch(replaces) else None,
+               key if isinstance(key, str) and TOKEN.fullmatch(key) else None), None
 
 
 def read(value):
@@ -93,22 +114,37 @@ def read(value):
     rows = value.get("row")
     if not isinstance(rows, list):
         return None, "a ledger with no list of rows"
+    objectives = value.get("objective") if isinstance(value.get("objective"), list) else []
     made_at = value.get("made_at")
     if made_at is not None and not is_time(made_at):
         return None, "a ledger whose made_at is not a UTC time"
     guide = value.get("guide")
     guide = guide if isinstance(guide, str) and HEX.fullmatch(guide) else None
     kept, bad, seen = [], [], set()
-    for raw in rows[:ROWS_CAP]:
-        row, why = _row(raw)
+    unknown = {str(k) for k in value if k not in TOP_KEYS}
+    every = [(raw, True) for raw in rows[:ROWS_CAP]] + [(raw, False) for raw in objectives[:ROWS_CAP]]
+    for raw, citable in every:
+        if isinstance(raw, dict):
+            unknown |= {str(k) for k in raw if k not in ROW_KEYS}
+        row, why = _row(raw if citable or not isinstance(raw, dict) else {**raw, "read": raw.get("read", [])})
         if row is None:
             bad.append(why)
-        elif row.row in seen:
-            bad.append(f"{row.row}: the ID is used twice, the later row is left out")
-        else:
-            seen.add(row.row)
-            kept.append(row)
+            continue
+        row.citable = citable
+        kept.append(row)
     if len(rows) > ROWS_CAP:
         bad.append(f"cut: {len(rows) - ROWS_CAP} rows after the first {ROWS_CAP} were not read")
     replaced = {r.replaces for r in kept if r.replaces}
-    return Ledger(made_at, _text(value.get("by")), guide, [r for r in kept if r.row not in replaced], bad), None
+    live = []
+    for row in kept:
+        if row.called in replaced:
+            continue                                    # a correction names it: the earlier row is set aside
+        if (row.row, row.citable) in seen:
+            bad.append(f"{row.row}: the ID is used twice, the later row is left out")
+            continue
+        seen.add((row.row, row.citable))
+        live.append(row)
+    planned = [r for r in live if r.item]
+    plain = {k for k in unknown if carriable(k)}
+    return Ledger(made_at, _text(value.get("by")), guide, planned, bad, plain | ({"(more keys that are not plain words)"} if plain != unknown else set()),
+                  len(live) - len(planned)), None
