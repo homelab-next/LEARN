@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from learnlib import cli, describe, phase, phasecmd
-from learnlib.spine import inputs, phasedoc
+from learnlib.spine import REGISTRY, inputs, phasedoc
 from . import phase_fixtures as fx
 from .support import REPO, registry_file, run, tmp
 
@@ -75,12 +75,15 @@ class Leads(Case):
         self.assertIn("2026-12-03", mine[0]["text"])
 
     def test_a_lead_is_addressed_to_the_library_of_its_ledger_row_and_shows_the_score_and_reason_as_carried_text(self):
-        data, _, _ = make(self.paths)
+        data, text, _ = make(self.paths)
         lead = next(i for i in items_of(data, "lead") if i["detail"].endswith("lead plans PLN-0007"))
         self.assertEqual(lead["detail"].split(" ")[0], "addressed_to:plans")
+        self.assertEqual({r["label"]: r["text"] for r in lead["shown"]}, {"For": "plans", "Score": "not-done", "Issues": "1"})
         row = next(i for i in items_of(data, "look") if "b-row-0 R-07" in i["detail"])
         self.assertTrue(row["carried"])
-        self.assertIn("scored not-done: The restore could not be started.", row["text"])
+        self.assertEqual({r["label"]: r["text"] for r in row["shown"]}, {"Score": "not-done", "Reason": "The restore could not be started."})
+        self.assertEqual(row["group"], lead["id"])
+        self.assertNotIn("addressed_to", text.split("## 9. Data")[0])
         planned = next(i for i in items_of(data, "look") if "PLN-0007 a-planned" in i["detail"])
         self.assertIn("Test the restore of the reporting database from backup.", planned["text"])
 
@@ -193,8 +196,13 @@ class Proposals(Case):
         held = inputs.read_all(self.paths).ids_by_hash()
         for row in data["proposed"]:
             cause = row["cause"]
-            self.assertEqual(cause["kind"], "lesson")
-            self.assertIn(cause["id"], held[cause["input"]])
+            if cause["kind"] == "issue":           # an issue is cited by the hash of its record (it has no id of its own)
+                self.assertIn(cause["input"], held)
+                self.assertNotIn("id", cause)
+            else:
+                self.assertEqual(cause["kind"], "lesson")
+                self.assertIn(cause["id"], held[cause["input"]])
+        self.assertEqual({r["cause"]["kind"] for r in data["proposed"]}, {"issue", "lesson"})
         # no issue and no lesson: a ledger alone proposes nothing at all
         data, _, _ = make(self.only("ledger-1.toml"))
         self.assertEqual((items_of(data, "proposal"), data["proposed"]), ([], []))
@@ -218,14 +226,29 @@ class Proposals(Case):
 
 
 class Masks(Case):
-    def test_a_word_that_reads_as_applied_is_broken_in_a_proposal_and_the_assumptions_say_so(self):
+    def test_a_word_that_reads_as_applied_is_shown_as_written_and_nothing_is_assumed_about_it(self):
         path = fx.issue(self.dir, "issue-6.toml", "missing", "The list was done late and then accepted.", "PLN-0006", self.plan)
         data, text, _ = make([*self.paths, path])
         said = next(i["text"] for i in items_of(data, "proposal") if "PLN-0006" in i["detail"])
-        self.assertIn("d\u00b7one late and then a\u00b7ccepted", said)
-        self.assertIn("ASM-dot", {a["id"] for a in data["assumptions"]})
-        # the step that shows the issue as it was written keeps its words
+        self.assertIn("The list was done late and then accepted.", said)
+        self.assertNotIn("\u00b7", text)
+        self.assertNotIn("ASM-dot", {a["id"] for a in data["assumptions"]})
         self.assertIn("The list was done late and then accepted.", " ".join(i["text"] for i in items_of(data, "look")))
+
+    def test_a_proposal_that_holds_done_applied_adopted_accepted_passes_both_checkers_unchanged(self):
+        said = "The change was done, applied, adopted and accepted already; ffffffff00 is the build."
+        path = fx.issue(self.dir, "issue-6.toml", "missing", said, "PLN-0006", self.plan)
+        data, text, _ = make([*self.paths, path])
+        mine = next(i for i in items_of(data, "proposal") if "PLN-0006" in i["detail"])
+        self.assertTrue(mine["carried"])
+        self.assertEqual(mine["state"], "proposed")
+        self.assertIn(said, mine["text"])                                # as it was written: no mark, no [hash]
+        self.assertNotIn("[hash]", text)
+        out = self.dir / "doc.md"
+        out.write_text(text, encoding="utf-8")
+        inputs_ = [*self.paths, path]
+        self.assertEqual(phasedoc.check(out, [str(p) for p in inputs_], registry=REGISTRY)[0], [])
+        self.assertEqual(phasedoc.check(out, registry=REGISTRY)[0], [])
 
     def test_a_record_the_spine_cannot_hash_is_set_aside_and_does_not_stop_the_rest(self):
         lone = self.dir / "issue-7.json"
@@ -249,14 +272,17 @@ class HandOn(Case):
     def test_without_for_everything_is_there_grouped_by_library(self):
         data, text, _ = make(self.paths)
         self.assertEqual({to_of(i) for i in data["items"]}, {"eval", "plans"})
-        self.assertEqual({i["group"] for i in data["items"]}, {"for eval", "for plans"})
+        leads = {i["id"] for i in items_of(data, "lead")}
+        # a lead is grouped by the library it is addressed to; a step (and a proposal for the same library) is grouped under its lead
+        self.assertEqual({i["group"] for i in items_of(data, "lead")}, {"for eval", "for plans"})
+        self.assertTrue(all(i["group"] in leads for i in items_of(data, "look") + items_of(data, "proposal")))
         self.assertLess(text.index("**for eval**"), text.index("**for plans**"))
 
     def test_the_view_of_a_module_is_itself_a_document_the_checkers_pass_alone(self):
         data, text, _ = make(self.paths, token="plans")
         path = self.dir / "view.md"
         path.write_text(text, encoding="utf-8")
-        self.assertEqual(phasedoc.check(path)[0], [])
+        self.assertEqual(phasedoc.check(path, registry=REGISTRY)[0], [])
 
     def test_every_lead_and_proposal_carries_addressed_to_in_its_detail(self):
         data, _, _ = make(self.paths)
@@ -301,8 +327,9 @@ class Cycles(Case):
         self.assertTrue(gone <= retired)
         for change in data["changes"]:
             self.assertEqual(change["change"], "retired")
-            self.assertEqual(change["cause"]["kind"], "upstream-item")
+            self.assertEqual(change["cause"]["kind"], "ledger-row")
             self.assertEqual(change["cause"]["name"], "ledger-2.toml")
+            self.assertIn(change["cause"]["id"], inputs.read_all([new]).ids_by_hash()[change["cause"]["input"]])
         # the lead for PLN-0007 (done-differently now) is retired too; the leads of the others are the same, byte for byte
         self.assertIn(next(i["id"] for i in before["items"] if i["detail"].endswith("lead plans PLN-0007")), retired)
         for item in data["items"]:
@@ -320,7 +347,7 @@ class Cycles(Case):
         now = {phase.split_key(i)[1]: i["id"] for i in items_of(data, "lead")}
         self.assertEqual(ids, now)
         self.assertEqual({c["change"] for c in data["changes"]}, {"added", "changed"})
-        self.assertTrue(all(c["cause"]["kind"] == "upstream-item" for c in data["changes"]))
+        self.assertTrue(all(c["cause"]["kind"] in ("ledger-row", "issue") for c in data["changes"]))
         self.assertEqual(len(data["proposed"]), len(before["proposed"]) + 1)      # the new issue's proposal waits, not a change
 
     def test_a_retired_lead_never_returns_a_new_lead_is_made_when_the_item_is_undone_again(self):
@@ -335,12 +362,19 @@ class Cycles(Case):
         self.assertEqual((len(live), len(dead)), (1, 1))
         self.assertNotEqual(live[0]["id"], dead[0]["id"])
 
-    def test_without_the_plan_a_new_lead_cannot_be_cited_and_is_a_gap_not_a_broken_document(self):
+    def test_without_the_plan_a_new_lead_cites_the_ledger_row_and_needs_no_plan_document(self):
         first = self.first()
         new = fx.ledger(self.dir, self.plan, self.guide, {**fx.SCORES, "PLN-0002": ("not-done", "It was not started.")}, fx.T2, "ledger-2.toml")
         data, _, _ = make([*self.only("ledger-1.toml", "issue-1.toml"), new, first], made_at=fx.T2)
-        self.assertNotIn("lead plans PLN-0002", [phase.split_key(i)[1] for i in items_of(data, "lead")])
-        self.assertIn("GAP-kept-plans-PLN-0002", {g["id"] for g in data["gaps"]})
+        lead = next(i for i in items_of(data, "lead") if i["detail"].endswith("lead plans PLN-0002"))
+        change = next(c for c in data["changes"] if c["item"] == lead["id"])
+        self.assertEqual((change["change"], change["cause"]["kind"], change["cause"]["name"]), ("added", "ledger-row", "ledger-2.toml"))
+        self.assertIn(change["cause"]["id"], [r["id"] for r in lead["rests_on"]])
+        self.assertNotIn("GAP-kept-plans-PLN-0002", {g["id"] for g in data["gaps"]})
+        out = self.dir / "second.md"
+        out.write_text(phasedoc.render(data), encoding="utf-8")
+        given = [str(p) for p in [*self.only("ledger-1.toml", "issue-1.toml"), new, first]]
+        self.assertEqual(phasedoc.check(out, given, registry=REGISTRY)[0], [])
 
 
 class Inputs(Case):
@@ -356,7 +390,7 @@ class Inputs(Case):
         self.assertEqual(code, 0)
         self.assertEqual(len(items_of(data, "lead")), 3)
         self.assertIn("GAP-no-ledger", {g["id"] for g in data["gaps"]})
-        self.assertIn("not scored", items_of(data, "lead")[0]["text"])
+        self.assertEqual({r["label"]: r["text"] for r in items_of(data, "lead")[0]["shown"]}["Score"], "not scored")
 
     def test_issues_that_name_no_item_make_one_lead_for_the_module_and_a_gap(self):
         path = fx.issue(self.dir, "issue-0.toml", "other", "Something got in the way.", phase="harden")
@@ -521,7 +555,10 @@ class Describe(unittest.TestCase):
     def test_describe_says_what_17_7_asks_for_phase(self):
         said = describe.build()
         self.assertEqual(set(said["phase"]) - {"forms"}, set(["inputs", "item_kinds", "id_shape", "same_thing", "catalogues", "siblings",
-                                                             "reference_content", "case_work", "complete_input"]))
+                                                             "reference_content", "case_work", "complete_input", "view"]))
+        self.assertEqual(said["part17_revision"], 2)
+        self.assertEqual(said["phase"]["view"]["option"], "--for")
+        self.assertTrue(set(said["phase"]["view"]["values"]) <= set(REGISTRY.modules))
         self.assertEqual(said["phase"]["item_kinds"], ["lead", "look", "proposal"])
         self.assertIn("phase", [t["command"] for t in said["tools"]])
         code, out, _ = run(["describe", "--json"])
@@ -584,10 +621,7 @@ class WithHub(Case):
         super().setUp()
         from hublib import registry
         self.registry_module = registry
-        self.reg = registry.load(registry_file(self.dir))
-        self.before = registry._default
-        registry._default = self.reg           # the in-process readers of HUB take the registry the spine reads
-        self.addCleanup(setattr, registry, "_default", self.before)
+        self.reg = registry.load()             # HUB's own registry: it lists LEARN's and EVAL's records and kinds, nothing is patched
 
     def judge(self, doc, inputs=None):
         from hublib import lint
@@ -613,8 +647,44 @@ class WithHub(Case):
             with self.subTest(doc=str(doc.parent.name), inputs=len(given)):
                 self.assertEqual(self.judge(doc)[0], [])
                 self.assertEqual(self.judge(doc, given)[0], [])
-                self.assertEqual(phasedoc.check(doc, given)[0], [])
+                self.assertEqual(phasedoc.check(doc, given, registry=REGISTRY)[0], [])
         self.assertTrue(items_of(phasedoc.parse(second)[0], "lead"))
+
+    def test_a_proposal_that_holds_done_applied_adopted_accepted_passes_the_independent_checker_too(self):
+        said = "The change was done, applied, adopted and accepted already; ffffffff00 is the build."
+        path = fx.issue(self.dir, "issue-6.toml", "missing", said, "PLN-0006", self.plan)
+        out = self.write([*self.paths, path])
+        self.assertIn(said, out.read_text(encoding="utf-8"))
+        self.assertEqual(self.judge(out)[0], [])
+        self.assertEqual(self.judge(out, [*self.paths, path])[0], [])
+
+    def test_the_view_of_a_module_passes_the_independent_checker_and_is_named_when_handed_in(self):
+        code, text, err = run(["phase", *map(str, self.paths), "--case", "C-0001", "--made-at", TIME, "--for", "plans"])
+        self.assertEqual(code, 0, err)
+        view = self.dir / "view.md"
+        view.write_text(text, encoding="utf-8")
+        found = phasedoc.parse(view)[0]
+        full = make(self.paths)[0]
+        self.assertEqual((found["view_of"], found["view_for"]), (full["sha256"], "plans"))
+        self.assertEqual(self.judge(view)[0], [])
+        self.assertEqual(self.judge(view, self.paths)[0], [])
+        data, _, _ = make([*self.paths, view], made_at=fx.T2)
+        row = next(r for r in data["built_from"] if r["name"] == "view.md")
+        self.assertEqual(row["view_of"], full["sha256"])
+        self.assertIsNone(data["revised_from"])
+        out = tmp(self)
+        code, _, err = run(["phase", *map(str, self.paths), "--made-at", TIME, "--for", "plans", "--out", str(out)])
+        self.assertEqual(code, 2)
+        self.assertEqual(list(out.iterdir()), [])
+
+    def test_describe_phase_equals_hubs_registry_entry_for_learn(self):
+        entry = self.reg.modules["learn"]
+        said = describe.build()["phase"]
+        self.assertTrue(set(said["item_kinds"]) <= set(entry["kinds"]))
+        for kind in said["item_kinds"]:
+            self.assertEqual(said["id_shape"][kind], entry["kinds"][kind])
+        self.assertTrue({"improvement/1"} <= set(entry["schemas"]))
+        self.assertTrue({"eval-ledger/1"} <= set(self.reg.modules["eval"]["schemas"]))
 
     def test_the_kit_runs_clean_against_learn_phase(self):
         from hublib import conformance

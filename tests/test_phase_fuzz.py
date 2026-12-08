@@ -9,7 +9,7 @@ import sys
 import unittest
 
 from learnlib import phasecmd
-from learnlib.spine import phasedoc
+from learnlib.spine import REGISTRY, phasedoc
 from . import phase_fixtures as fx
 from .support import REPO, registry_file, tmp
 
@@ -118,10 +118,10 @@ class PhaseFuzz(unittest.TestCase):
             self.assertIn(phasedoc.exit_code(data), (0, 3), said)
             out = folder / "LEARN_20261208T090000Z.md"
             out.write_text(text, encoding="utf-8")
-            alone = phasedoc.check(out)
+            alone = phasedoc.check(out, registry=REGISTRY)
             self.assertEqual(alone[0], [], f"{said}: {alone[0][:3]}")
             try:
-                given = phasedoc.check(out, [str(p) for p in paths])
+                given = phasedoc.check(out, [str(p) for p in paths], registry=REGISTRY)
             except UnicodeEncodeError:
                 # HUB's reader lets a lone surrogate in a record reach the hash: the spine's own check cannot judge such a set
                 SKIPPED.append(seed)
