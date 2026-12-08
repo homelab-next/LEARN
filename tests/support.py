@@ -117,3 +117,21 @@ def run_json(argv, unchecked=False, **kw):
             raise AssertionError("the checker disagrees with the answer of " + " ".join(map(str, argv[:2])) + ": "
                                  + "; ".join(problems[:5]))
     return code, document, err
+
+
+def registry_file(folder):
+    """The registry the spine reads (HUB's data and the four additions of learnlib.spine) as a TOML file, for the checkers that
+    read the registry as data."""
+    from learnlib import spine
+    out = ["# the registry as learnlib.spine reads it"]
+    for module in spine.REGISTRY.modules.values():
+        out.append("\n[[module]]")
+        for key in ("token", "name", "package", "command", "language", "status", "title"):
+            out.append(f"{key} = {json.dumps(module[key])}")
+        out.append(f"aliases = {json.dumps(module['aliases'])}")
+        out.append(f"schemas = {json.dumps(module['schemas'])}")
+        out.append("[module.kinds]")
+        out += [f"{kind} = {json.dumps(shape)}" for kind, shape in module["kinds"].items()]
+    path = Path(folder) / "registry.toml"
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    return path

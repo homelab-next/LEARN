@@ -51,6 +51,10 @@ class Overlay:
         """The overlay's snapshot files for the libraries a Snapshots (from the command line) holds none for."""
         return [path for label, path in self.paths if label not in snaps.labels]
 
+    def paths_not_in_labels(self, labels):
+        """The overlay's snapshot files, for a command that reads them as inputs (`phase`)."""
+        return [path for label, path in self.paths if label not in labels]
+
     def add_snapshots(self, snaps):
         """Give a Snapshots the overlay's snapshots for the libraries the command line named none for (it wins)."""
         for token, one, name in self.snapshots:

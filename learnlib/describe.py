@@ -61,7 +61,30 @@ COMMANDS = (
 )
 
 # the MCP server's tools, each with the command it answers as (a find is a list with a query)
-TOOLS = (("describe", "describe"), ("find", "list"), ("gaps", "gaps"), ("get", "get"), ("list", "list"))
+TOOLS = (("describe", "describe"), ("find", "list"), ("gaps", "gaps"), ("get", "get"), ("list", "list"), ("phase", "phase"))
+
+
+PHASE = {
+    # contract 17.7: what `phase` says about itself
+    "inputs": ["phase-document", "record", "folder", "catalogue"],
+    "item_kinds": ["lead", "look", "proposal"],
+    "id_shape": {"lead": "LED-[0-9]{4,}", "look": "LOK-[0-9]{4,}", "proposal": "PRP-[0-9]{4,}"},
+    "same_thing": {
+        "lead": "the same while it concerns the same item of the same library (a lesson: the same improvement record ID; issues "
+                "that name no item: the same module); a lead whose item is now scored done or met is retired",
+        "look": "the same step of the same lead: the item as planned, a ledger row (by its ID), an issue (by its lesson ID), the "
+                "outcome's own account, what the item rests on",
+        "proposal": "the same change for the same lead, from the same issue (by its lesson ID) or the same lesson and position",
+    },
+    "catalogues": ["any library's library-catalogue/1 snapshot, to name the item a lesson concerns (design 4.6)"],
+    "siblings": [],
+    "reference_content": [],
+    "case_work": ["eval-ledger/1", "phase-issue/1", "phase-outcome/1", "phase-decision/1", "improvement/1", "phase-document/1",
+                  "library-catalogue/1"],
+    "complete_input": "a filled eval-ledger/1 with the guide document it was scored against, the phase-issue/1 records logged during "
+                      "the work, and the phase documents (plans) the ledger concerns",
+    "forms": ["outcome new LIBRARY ITEM", "issue new [LIBRARY ITEM]"],
+}
 
 
 def build():
@@ -93,6 +116,8 @@ def build():
         "overlay": {"folder": "learn", "files": ["learn/catalogues/<token>.json", "learn/deciders.toml"],
                     "adds": "caution only: a snapshot to compare with, a list of who may be named in --by",
                     "private": True},
+        "phase": {key: (list(value) if isinstance(value, (list, tuple)) else dict(value) if isinstance(value, dict) else value)
+                  for key, value in PHASE.items()},
         "checks": {"command": "check", "invariants": "L01 to L44", "every_write_is_checked": True},
         "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know or cannot read",
                  "3": "served, incomplete"},

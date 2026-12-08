@@ -11,7 +11,7 @@ import os
 import sys
 import traceback
 
-from . import __version__, context, contract, describe, serve, snapshot
+from . import __version__, context, contract, describe, phasecmd, serve, snapshot
 from .canon import dumps
 from .model import TOKEN
 
@@ -113,6 +113,19 @@ TOOL_LIST = [
         },
     ),
 ]
+TOOL_LIST.append(_tool(
+    "learn_phase",
+    "The phase document of this module (contract part 17), read-only: handed documents as objects (a filled eval-ledger/1 with "
+    "its guide, phase-issue/1 records, phase documents, improvement/1 records) it answers with the data of the one document: "
+    "leads that say where to look and proposals addressed to the module each concerns. It never says why and applies nothing.",
+    {
+        "documents": {"type": "array", "items": {"type": "object"}, "maxItems": phasecmd.MAX_OBJECTS,
+                      "description": "the documents and records, each as an object"},
+        "case": {"type": "string", "maxLength": 100, "description": "the case or effort this belongs to"},
+        "made_at": {"type": "string", "description": "a real UTC time, YYYY-MM-DDTHH:MM:SSZ"},
+        "for": {"type": "string", "description": "only what is addressed to this module"},
+    },
+))
 TOOL_LIST.sort(key=lambda t: t["name"])
 TOOL_NAMES = {t["name"] for t in TOOL_LIST}
 TOOL_ARGS = {t["name"]: set(t["inputSchema"]["properties"]) for t in TOOL_LIST}
@@ -245,6 +258,9 @@ class Server:
         try:
             _check_unknown_args(name, arguments)
             structured = self._run_tool(name, arguments)
+            if name == "learn_phase":
+                structured, text = structured["phase_document"], clean(structured["text"], 1_000_000)
+                return {"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": False}
             text = _text_of(structured)
             is_error = not structured.get("ok", True)
             return {
@@ -288,9 +304,28 @@ class Server:
         document, _ = serve.run(lib, command, snaps=snaps, **arguments)
         return contract.add_notes(document, self.overlay.notes)
 
+    def _phase(self, arguments):
+        """The data of the phase document for the objects handed in; the text of the document goes with it."""
+        objects = arguments.get("documents", [])
+        if not isinstance(objects, list) or len(objects) > phasecmd.MAX_OBJECTS or not all(isinstance(o, dict) for o in objects):
+            raise ToolError("bad-input", f"documents must be a list of at most {phasecmd.MAX_OBJECTS} objects")
+        case = _validate_string(arguments, "case", max_len=100)
+        made_at = _validate_string(arguments, "made_at")
+        if made_at is not None and not phasecmd.is_time(made_at):
+            raise ToolError("bad-input", "made_at must be a real UTC time, YYYY-MM-DDTHH:MM:SSZ")
+        token = None
+        if arguments.get("for") is not None:
+            token = phasecmd.phase.library_of(_validate_string(arguments, "for", max_len=40))
+            if token is None:
+                raise ToolError("bad-input", "for names no module of the registry")
+        data, text = phasecmd.from_objects(objects, case, made_at, token)
+        return {"phase_document": data, "text": text}
+
     def _run_tool(self, name, arguments):
         if name == "learn_describe":
             return describe.build()
+        if name == "learn_phase":
+            return self._phase(arguments)
         library = self._get_library()
         if name == "learn_get":
             ident = _validate_string(arguments, "id", required=True, max_len=100)
@@ -319,6 +354,7 @@ def _command_for(name):
         "learn_list": "list",
         "learn_find": "list",
         "learn_gaps": "gaps",
+        "learn_phase": "phase",
     }
     return mapping.get(name, "unknown")
 

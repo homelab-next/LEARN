@@ -276,7 +276,7 @@ class NoToolDecides(unittest.TestCase):
                                                          "PATH": "/usr/bin:/bin"})
         replies = [json.loads(line) for line in done.stdout.decode().splitlines() if line.strip()]
         names = [t["name"] for t in replies[-1]["result"]["tools"]]
-        self.assertEqual(names, ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list"])
+        self.assertEqual(names, ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list", "learn_phase"])
         for name in names:
             for word in ("accept", "reject", "decide", "decision", "propose", "intake", "analyse", "write"):
                 self.assertNotIn(word, name)
@@ -291,7 +291,7 @@ class NoToolDecides(unittest.TestCase):
             self.assertEqual(effects[name], "changes", name)
         for name in ("describe", "catalogue", "get", "list", "gaps"):
             self.assertEqual(effects[name], "read-only", name)
-        self.assertEqual([t["command"] for t in found["tools"]], ["describe", "list", "gaps", "get", "list"])
+        self.assertEqual([t["command"] for t in found["tools"]], ["describe", "list", "gaps", "get", "list", "phase"])
 
 
 if __name__ == "__main__":

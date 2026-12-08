@@ -14,12 +14,13 @@ import os
 import sys
 import traceback
 
-from . import analyse, catalogue, checkcmd, context, contract, decide, describe, intake, propose, serve, snapshot, store
+from . import analyse, catalogue, checkcmd, context, contract, decide, describe, intake, phasecmd, propose, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "scenarios", "intake", "analyse", "propose", "accept", "reject")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "scenarios", "intake", "analyse", "propose", "accept", "reject",
+            "phase", "outcome", "issue")
 
 
 class Unreadable(Exception):
@@ -77,6 +78,24 @@ def parser():
     prop.add_argument("--verification-expected")
     prop.add_argument("--replaces", help="the proposal this one replaces (PRP-NNNN)")
     prop.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
+    ph = Parser(add_help=False)
+    ph.add_argument("--json", action="store_true", help="print only the data block, as one canonical line")
+    ph.add_argument("--context", help="the private folder; only its learn/ folder is read (else FAMILY_PRIVATE_DIR)")
+    ph.add_argument("--case", help="the case or effort this belongs to")
+    ph.add_argument("--made-at", dest="made_at", help="when this was made: a real UTC time, YYYY-MM-DDTHH:MM:SSZ")
+    ph.add_argument("--out", help="write the document into this folder under its name and print the name")
+    ph.add_argument("--for", dest="for_", metavar="TOKEN", help="print only what is addressed to this module")
+    ph.add_argument("--catalogue", action="append", default=[], metavar="FILE", help="a library-catalogue/1 snapshot; repeatable")
+    phase = sub.add_parser("phase", parents=[ph], help="from a scored ledger and issues: where to look, and what to propose")
+    phase.add_argument("inputs", nargs="*", metavar="INPUT")
+    for word in ("outcome", "issue"):
+        form = sub.add_parser(word, parents=[only], help=f"print a blank phase-{word}/1 form to fill (the form is the spine's)")
+        form.add_argument("verb", choices=["new"])
+        form.add_argument("library", nargs="?", help="the library of the item")
+        form.add_argument("item", nargs="?", help="the item's ID")
+        form.add_argument("--sha256", default="", help="the item's own hash, if known")
+        form.add_argument("--document", default="", help="(outcome) the data hash of the document acted on")
+        form.add_argument("--phase", default="", help="(issue) the module's token, so the issue can be routed")
     for word in ("accept", "reject"):
         one = sub.add_parser(word, parents=[common], help=f"write a stated {word} decision on a proposal (needs --data)")
         one.add_argument("id")
@@ -134,10 +153,24 @@ def main(argv=None):
     except Unreadable:
         # the message repeats no value the caller typed
         made_out = next((word for word in argv if word in COMMANDS), "unknown")
+        if made_out == "phase":
+            print("learn: the command line cannot be read: see learn phase --help", file=sys.stderr)
+            return 2
         return _fail(made_out, "unknown-argument", "the command line cannot be read: see learn --help", as_json)
     except SystemExit as stop:      # --help
         return stop.code or 0
     command, as_json = args.command, args.json
+    if command in ("outcome", "issue"):
+        return phasecmd.form(command, args)
+    if command == "phase":
+        try:
+            return phasecmd.run(args)
+        except BrokenPipeError:
+            return 0
+        except Exception:
+            traceback.print_exc(file=sys.stderr)
+            print("learn: an internal fault; the detail is on standard error", file=sys.stderr)
+            return 1
     try:
         if command == "describe":
             _emit(dumps(describe.build()) if as_json else _describe_text(describe.build()))

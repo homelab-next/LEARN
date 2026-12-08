@@ -48,6 +48,11 @@ def read(path):
         document = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs, parse_constant=_no_constant)
     except (ValueError, RecursionError):      # not UTF-8, not JSON, a key twice, NaN, too deep (a huge number is a ValueError)
         raise Unreadable("is not JSON") from None
+    return from_document(document)
+
+
+def from_document(document):
+    """The Snapshot of an already parsed `library-catalogue/1` document, or Unreadable (the same checks as `read`)."""
     if not isinstance(document, dict):
         raise Unreadable("is not an object")
     if document.get("schema") != SCHEMA:

@@ -10,7 +10,7 @@ What the server is, as these tests hold it (design 9.2 and the shared contract, 
 * `initialize` (params.protocolVersion `2025-11-25`) is answered with result.protocolVersion `2025-11-25`,
   result.capabilities `{"tools": {}}` and result.serverInfo `{"name": "learn", "version": <learnlib.__version__>}`. A
   notification (no id) is never answered.
-* `tools/list` answers result.tools: exactly the five tools below, sorted by name, each with `name`, a non-empty
+* `tools/list` answers result.tools: exactly the six tools below, sorted by name, each with `name`, a non-empty
   `description`, `inputSchema` (`type` object, `properties`, `additionalProperties` false, `required` naming the arguments
   that are needed) and `annotations` `{"readOnlyHint": true, "openWorldHint": false}`.
 * `tools/call` with params `{name, arguments}` answers result `{content: [{type: "text", text}], structuredContent, isError}`.
@@ -44,10 +44,10 @@ if not (REPO / "learnlib" / "mcp.py").is_file():
 from learnlib import __version__  # noqa: E402
 from .records import decision, lesson, proposal, put  # noqa: E402
 
-TOOLS = ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list"]
+TOOLS = ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list", "learn_phase"]
 ARGUMENTS = {"learn_describe": set(), "learn_find": {"query", "limit"}, "learn_gaps": set(), "learn_get": {"id", "section"},
-             "learn_list": {"phase", "library", "state", "limit"}}
-REQUIRED = {"learn_describe": [], "learn_find": ["query"], "learn_gaps": [], "learn_get": ["id"], "learn_list": []}
+             "learn_list": {"phase", "library", "state", "limit"}, "learn_phase": {"documents", "case", "made_at", "for"}}
+REQUIRED = {"learn_describe": [], "learn_find": ["query"], "learn_gaps": [], "learn_get": ["id"], "learn_list": [], "learn_phase": []}
 INIT = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}}
 
 
