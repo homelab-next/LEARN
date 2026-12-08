@@ -1,0 +1,11 @@
+schema = "phase-issue/1"
+phase = "plans"
+kind = "blocked"
+what = "The backup host was down for the whole week."
+by = "person:duty analyst"
+made_at = "2026-12-06T10:00:00Z"
+
+[item]
+library = "plans"
+id = "PLN-0007"
+sha256 = "72521da3548db3c8cde781a925e23549f9a65d26d234ffafd0e76d3f70b32771"

@@ -482,6 +482,34 @@ class Rules(Case):
         self.assertLessEqual(phasedoc.screens(text), 2)
 
 
+class Examples(unittest.TestCase):
+    """The shipped phase examples are made by running the library, and nothing in them is a real name, path or address."""
+    SHIPPED = REPO / "learnlib" / "data" / "phase-examples"
+
+    def test_making_them_again_gives_the_same_bytes(self):
+        from . import make_phase_examples
+        made = make_phase_examples.build(tmp(self) / "again")
+        theirs = sorted(p.relative_to(self.SHIPPED) for p in self.SHIPPED.rglob("*") if p.is_file())
+        self.assertEqual(sorted(p.relative_to(made) for p in made.rglob("*") if p.is_file()), theirs)
+        for name in theirs:
+            self.assertEqual((made / name).read_bytes(), (self.SHIPPED / name).read_bytes(), str(name))
+
+    def test_the_second_cycle_carries_forward_and_retires_two_leads(self):
+        first, second = (phasedoc.parse(self.SHIPPED / "documents" / f"LEARN_{t}.md")[0] for t in ("20261208T090000Z", "20261215T090000Z"))
+        self.assertEqual(len(items_of(first, "lead")), 7)
+        self.assertEqual(second["revised_from"]["sha256"], first["sha256"])
+        retired = [i for i in items_of(second, "lead") if i["state"] == "retired"]
+        self.assertEqual(sorted(phase.split_key(i)[1] for i in retired), ["lead plans PLN-0004", "lead plans PLN-0007"])
+        before = {i["id"]: i for i in first["items"]}
+        same = [i for i in second["items"] if i["id"] in before and before[i["id"]]["sha256"] == i["sha256"] and i["state"] == before[i["id"]]["state"]]
+        self.assertEqual((len(first["items"]), len(second["items"]), len(same), len(second["changes"])), (28, 28, 17, 11))
+
+    def test_they_hold_no_path_address_or_name_of_a_real_place(self):
+        text = "".join(p.read_text(encoding="utf-8") for p in self.SHIPPED.rglob("*") if p.is_file())
+        for pattern in ("/" + "home" + "/", "/" + "Users" + "/", r"[A-Za-z]:\\", r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", r"@[A-Za-z0-9-]+\.", r"https?://"):
+            self.assertIsNone(re.search(pattern, text), pattern)
+
+
 class Describe(unittest.TestCase):
     def test_describe_says_what_17_7_asks_for_phase(self):
         said = describe.build()
@@ -594,6 +622,15 @@ class WithHub(Case):
                                   registry=self.reg, env={"PYTHONPATH": str(REPO)})
         self.assertEqual([r for r in results if not r.ok], [])
         self.assertEqual(len(results), len(conformance.RULES))
+
+    def test_the_shipped_documents_pass_the_independent_checker_alone_and_with_their_inputs(self):
+        base = REPO / "learnlib" / "data" / "phase-examples"
+        inputs_ = sorted((base / "inputs").iterdir())
+        first, second = sorted((base / "documents").iterdir())
+        self.assertEqual(self.judge(first)[0], [])
+        self.assertEqual(self.judge(second)[0], [])
+        self.assertEqual(self.judge(first, [p for p in inputs_ if p.name != "ledger-2.toml"])[0], [])
+        self.assertEqual(self.judge(second, [p for p in inputs_ if p.name != "ledger-1.toml"] + [first])[0], [])
 
     def test_hubs_describe_check_accepts_ours(self):
         from hublib import describe as hub_describe

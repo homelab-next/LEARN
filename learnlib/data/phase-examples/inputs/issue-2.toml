@@ -1,0 +1,11 @@
+schema = "phase-issue/1"
+phase = "plans"
+kind = "unclear"
+what = "It is not said which weekdays or which pages are meant."
+by = "person:duty analyst"
+made_at = "2026-12-05T10:00:00Z"
+
+[item]
+library = "plans"
+id = "PLN-0005"
+sha256 = "d35cd4538db50837034cc919c28bd0c0436a395e8b8ab3cd64d3c3c9afc9549c"

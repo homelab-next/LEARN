@@ -1,0 +1,103 @@
+schema = "eval-ledger/1"
+guide = "7813cc1a8a09a19a7e6ea39024aa1bc85355dab33cab3633720af2dd0bd5be0b"
+by = "persona:scorer"
+made_at = "2026-12-15T09:00:00Z"
+
+[[row]]
+row = "R-01"
+library = "plans"
+item = "PLN-0001"
+item_sha256 = "4bceebabe09829415963005a129677197c24471d4ea1dd9b5491d062999508c4"
+score = "done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-02"
+library = "plans"
+item = "PLN-0002"
+item_sha256 = "174b4dacea5c86ed67c260af8080c07afca6b04c094c6a13349ed12d18354f34"
+score = "done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-03"
+library = "plans"
+item = "PLN-0003"
+item_sha256 = "9e0b3e4216fbd3c11ab82f676f797545c1f267c60b0e557e51384914fe1a2883"
+score = "done-differently"
+reason = "A shared table was used instead of a template."
+evidence = []
+
+[[row]]
+row = "R-04"
+library = "plans"
+item = "PLN-0004"
+item_sha256 = "260c6889e705075b288321c81740495699e299b4e3bb289354b9a476512aa702"
+score = "done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-05"
+library = "plans"
+item = "PLN-0005"
+item_sha256 = "d35cd4538db50837034cc919c28bd0c0436a395e8b8ab3cd64d3c3c9afc9549c"
+score = "partly"
+reason = "The route works for weekdays only."
+evidence = []
+
+[[row]]
+row = "R-06"
+library = "plans"
+item = "PLN-0006"
+item_sha256 = "b9b6df3ae0de525343473002856025ae22f4cfb8c17f26de967f96c6c4a73af1"
+score = "not-done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-07"
+library = "plans"
+item = "PLN-0007"
+item_sha256 = "72521da3548db3c8cde781a925e23549f9a65d26d234ffafd0e76d3f70b32771"
+score = "done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-08"
+library = "plans"
+item = "PLN-0008"
+item_sha256 = "cf27a6b54f2713865f57574b623cca9037d97821977415a357f1f42ac5c9674a"
+score = "unknown"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-09"
+library = "plans"
+item = "PLN-0009"
+item_sha256 = "d2afc1599b37e5b3b63b865a87e3ee9768b1dec1112bfed87e0652590c5ed897"
+score = "unknown"
+reason = ""
+evidence = []
+
+[[row]]
+row = "R-10"
+library = "plans"
+item = "PLN-0010"
+item_sha256 = "519d978ec016d2241f183178a721b51b9cbcd8bffb4100ba2282ae6dbd053e07"
+score = "done"
+reason = ""
+evidence = []
+
+[[row]]
+row = "M-01"
+library = "plans"
+item = "PLN-0004"
+item_sha256 = "260c6889e705075b288321c81740495699e299b4e3bb289354b9a476512aa702"
+score = "met"
+reason = ""
+evidence = []

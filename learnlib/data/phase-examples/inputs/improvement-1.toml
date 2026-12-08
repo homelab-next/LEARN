@@ -1,0 +1,13 @@
+schema = "improvement/1"
+id = "IMP-0001"
+author = "person:reviewer"
+library = "plans"
+kind = "plan-defect"
+phase = "other"
+subject = "PLN-0007 has no step that checks the backup exists before the restore test"
+lessons = "The restore test was planned without checking that a recent backup was there to restore."
+steps = ["restore test"]
+
+[[proposal]]
+library = "plans"
+change = "Add a step before PLN-0007 that confirms a recent backup exists."
