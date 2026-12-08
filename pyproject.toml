@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "learnlib"
+version = "0.1.0"
+description = "Lessons learned: records of what went wrong or right, grouped by root cause, with proposals a person accepts or rejects. Records only."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = []
+
+[project.scripts]
+learn = "learnlib.cli:main"
+
+[tool.setuptools]
+packages = ["learnlib"]
+
+[tool.setuptools.package-data]
+learnlib = ["data/**/*"]
