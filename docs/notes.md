@@ -124,3 +124,18 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     links are not supported; a number found taken since the folder was read is skipped.
 37. **Every row of `describe` has an `action_effect`**: `intake` and `analyse` are `changes`, the rest `read-only`; the
     vocabulary lists both words. The family contract test runs the examples without `--data`, hence point 29.
+
+### Stage B, task 9: analysis
+
+38. **Keys.** An unknown kind is `other`, an unknown or empty library is `unknown-library` (in every grouping, so two unknown
+    libraries share a cluster), an unknown phase `other` with a note. A root-cause key is stored as an object
+    (`kind`, `library`, `subject`) with the subject folded to one lower-case line cut at 1000 characters; a library or phase key
+    as a text. `root_cause_text` is the key's kind for root cause (so `other`, not the written word) and empty for the other two.
+    `cluster_id` is `<analysis ID>-NN`.
+39. **"The same lessons already analysed by the same grouping"** is: a stored analysis with that `group_by` whose clusters (key and
+    lesson IDs, in order) equal the new ones. The date does not count. Then nothing is written, the answer's `same_as` and a note
+    say which. With no lesson nothing is stored (an analysis of nothing says nothing) and exit is 0.
+40. **Exit codes of `analyse`.** 0 done or unchanged; 3 when the folder holds a note (a left-out file, a duplicate, a dangling
+    reference) or clusters were cut from the answer (200 rows); 1 for two files with one ID (lesson or analysis) or an analysis
+    too large for one record (1 MiB); 2 for a bad `--by` or date. The stored record always holds every cluster and every lesson ID;
+    only the answer is cut.

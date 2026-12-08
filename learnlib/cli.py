@@ -1,9 +1,9 @@
 """The learn command: describe the library, list what it holds, get one record or one part of it, list what has no proposal,
-write the catalogue.
+write the catalogue, store improvement files as lessons (intake) and group the lessons (analyse).
 
 With --json a command prints one library-answer/1 (or the catalogue or describe document) and nothing else; a command line
-that cannot be read is then answered with the error unknown-argument. Without --json it prints a text form. LEARN only
-reads: nothing is written, run or fetched.
+that cannot be read is then answered with the error unknown-argument. Without --json it prints a text form. Only intake and
+analyse write, and only their own records under --data; nothing is run or fetched.
 
 Exit 0 done; 3 served with something left out or odd; 1 refused or a failed check; 2 input it does not know or cannot read.
 """
@@ -13,12 +13,12 @@ import os
 import sys
 import traceback
 
-from . import catalogue, contract, describe, intake, serve, store
+from . import analyse, catalogue, contract, describe, intake, serve, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse")
 
 
 class Unreadable(Exception):
@@ -58,6 +58,9 @@ def parser():
     take.add_argument("--severity")
     take.add_argument("--priority")
     take.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
+    group = sub.add_parser("analyse", parents=[common], help="group the lessons and store the analysis (needs --data)")
+    group.add_argument("--by", default="root-cause")
+    group.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
     return top
 
 
@@ -127,8 +130,9 @@ def main(argv=None):
             for note in library.folder_notes() + extra:
                 print(f"learn: note: {note}", file=sys.stderr)
             return 3 if incomplete else 0
-        if command == "intake":
-            document, code = intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
+        if command in ("intake", "analyse"):
+            document, code = (intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
+                              if command == "intake" else analyse.run(library, args.data, args.by, args.date))
             if document["ok"]:
                 document["notes"] = document["notes"] + extra
             if as_json:

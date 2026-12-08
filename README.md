@@ -7,9 +7,9 @@ them by root cause and states proposals (a concrete change to another library's 
 It takes no action: no network contact, no credentials, no change to any system. Python 3.11 or later, standard library
 only. Package `learnlib`, command `learn`, token `learn`.
 
-**Status: stage A of the plan (`docs/plan.md`) without the MCP server, and the first two tasks of stage B.** What is built:
-the stored records of four kinds and their computed state, the commands that read them by ID, the danger screen and intake of
-`improvement/1` files. What is not built yet: analysis, proposals, `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
+**Status: stage A of the plan (`docs/plan.md`) without the MCP server, and the first three tasks of stage B.** What is built:
+the stored records of four kinds and their computed state, the commands that read them by ID, the danger screen, intake of
+`improvement/1` files and the analysis that groups lessons. What is not built yet: proposals, `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
 read-only MCP server (`tests/test_mcp.py` is written and skipped until `learnlib/mcp.py` exists). Real lessons live in your
 own data folder, never in this repository, which ships invented examples.
 
@@ -30,13 +30,15 @@ learn gaps
 learn catalogue --json
 learn get LRN-9999   # exit 2: an unknown ID, with the nearest valid IDs
 learn intake learnlib/data/improvements/example-1.toml --date 2026-01-02   # a dry run: nothing is written without --data
+learn analyse --date 2026-01-02
+learn analyse --by library --date 2026-01-02 --json
 ```
 
 Exit codes: 0 done; 3 served but incomplete (a damaged or odd data folder, a stale decision); 1 refused or a failed check;
 2 input not known or unreadable (an unknown ID, a data folder that cannot be read, a command line that cannot be read).
 A traceback never reaches standard output.
 
-## Intake
+## Intake and analysis
 
 `learn intake FILE... --date D [--severity S] [--priority P] --data DIR` reads `improvement/1` TOML files (the record CLEAR
 writes) as hostile input and stores each as `lessons/LRN-NNNN.json`. A file is left out only when it is not valid TOML, is not
@@ -47,12 +49,18 @@ stored twice (the answer names the lesson it matches); at most 100 files, 100 li
 and every cut is counted (exit 3). IDs are the highest number plus one, in the order of the sorted file names. A record is
 written once and never over another. `--date` is required because nothing here reads a clock.
 
-Without `--data` it writes nothing: it says what it would do (the IDs shown are those it would take).
-With a data folder it exits 0 done, 3 served with something left out or cut (some file unreadable, a cut), 1 refused (two files
+`learn analyse [--by root-cause|library|phase] --date D --data DIR` groups the stored lessons without a model: by root cause
+the key is (kind, library, folded lower-case subject), by library the library, by phase the phase; clusters are in key order,
+lesson IDs in number order. The grouping is stored as `analysis/ANC-NNNN.json`; the same lessons already analysed by the same
+grouping store nothing new, and the answer says so.
+
+Without `--data` neither command writes anything: they say what they would do (the IDs shown are those they would take).
+With a data folder they exit 0 done, 3 served with something left out or cut (some file unreadable, a cut), 1 refused (two files
 hold one ID, a record could not be written), 2 when no file was readable or an argument is wrong.
 
 ```text
 learn intake report-1.toml report-2.toml --date 2026-01-02 --data ./my-lessons
+learn analyse --date 2026-01-02 --data ./my-lessons
 ```
 
 ## The records

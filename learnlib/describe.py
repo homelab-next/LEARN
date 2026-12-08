@@ -42,6 +42,8 @@ COMMANDS = (
     # without --data these two write nothing: they say what they would do (the example reads the shipped examples)
     {"name": "intake", "emits": contract.ANSWER, "arguments": ["files", "severity", "priority", "date"],
      "action_effect": "changes", "example": ["intake", "--date", "2026-01-02", "--json"]},
+    {"name": "analyse", "emits": contract.ANSWER, "arguments": ["by", "date"], "action_effect": "changes",
+     "example": ["analyse", "--date", "2026-01-02", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as (a find is a list with a query)
