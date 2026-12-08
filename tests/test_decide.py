@@ -51,7 +51,7 @@ class Accept(unittest.TestCase):
     def test_every_output_says_stated_and_that_it_is_a_claim_in_a_file(self):
         root = folder(self)
         code, found, _ = accept(root)
-        self.assertEqual((found["data"]["word"], found["data"]["state"], found["data"]["stated"]),
+        self.assertEqual((found["data"]["word"], found["data"]["proposal_state"], found["data"]["stated"]),
                          ("accepted-stated", "accepted-stated", True))
         self.assertIn(STATED, found["notes"])
         code, out, _ = run(["accept", "PRP-0001", "--by", "Q", "--date", "2026-03-02", "--verification-seen", "--data", root])
@@ -128,7 +128,7 @@ class Reject(unittest.TestCase):
         root = folder(self, proposal(2, (1,), replaces="PRP-0001"))
         code, found, _ = reject(root)
         self.assertEqual(code, 0)
-        self.assertEqual(found["data"]["state"], "superseded")
+        self.assertEqual(found["data"]["proposal_state"], "superseded")
         self.assertTrue(any("counts for nothing" in n for n in found["notes"]))
 
 
@@ -193,7 +193,7 @@ class Again(unittest.TestCase):
         code, found, _ = reject(root, date="2026-03-01")
         self.assertEqual(code, 0)
         self.assertFalse(found["data"]["counts"])
-        self.assertEqual((state_of(root), found["data"]["state"]), ("accepted-stated", "accepted-stated"))
+        self.assertEqual((state_of(root), found["data"]["proposal_state"]), ("accepted-stated", "accepted-stated"))
         self.assertTrue(any("outweighed" in n for n in found["notes"]))
 
     def test_the_same_date_the_higher_number_wins(self):

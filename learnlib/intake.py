@@ -245,7 +245,7 @@ def lesson(reading, ident, severity, priority, date):
 
 def _name(path):
     base = os.path.basename(os.fspath(path).rstrip("/")) or "?"
-    return text.shown(base, 100)[0]
+    return text.shown_class(base, 100)
 
 
 def _more(notes):
@@ -277,7 +277,9 @@ def run(library, root, files, severity, priority, date):
     rows, notes, stored, cut_notes = [], [], [], False
     plan = []
     for position, path in enumerate(ordered, 1):
-        name = _name(path)
+        name, _, withheld = _name(path)
+        if withheld:
+            notes.append(f"withheld: the name of file {position} ({withheld})")
         row = {"n": position, "file": name, "result": None, "id": None, "of": None, "reason": None, "gaps": 0}
         rows.append(row)
         try:

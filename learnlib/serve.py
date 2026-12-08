@@ -224,6 +224,8 @@ def list_(library, phase=None, library_token=None, state_word=None, query=None, 
     if unknown:
         notes.append(f"staleness not known for {unknown} checked {'proposal' if unknown == 1 else 'proposals'}: no catalogue "
                      "snapshot was supplied for the library, so none is shown as fresh")
+    if any(row["state"] in ("accepted-stated", "rejected-stated") for row in shown):
+        notes.append(NOTES["stated"])
     data = {"total": len(rows), "items": shown, "more": more}
     return contract.answer("list", data, notes=list(dict.fromkeys(notes)), cut=more > 0,
                            private=library.private), stale or snaps.problem or library.incomplete()

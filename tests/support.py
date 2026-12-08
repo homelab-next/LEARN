@@ -78,6 +78,24 @@ def run(argv, env=None, cwd=None):
     return done.returncode, done.stdout.decode("utf-8"), done.stderr.decode("utf-8")
 
 
-def run_json(argv, **kw):
+def _after(argv, name):
+    """The values of an option the command line holds."""
+    return [str(argv[i + 1]) for i, a in enumerate(argv[:-1]) if a == name]
+
+
+def run_json(argv, unchecked=False, **kw):
+    """(exit code, the parsed answer, standard error). The answer is passed through the independent checker over the data
+    folder it was made from (L08, L10, L13, L19, L20, L28 to L30, L36, L38, L44): a disagreement is a failure of the test."""
     code, out, err = run([*argv, "--json"], **kw)
-    return code, json.loads(out), err
+    document = json.loads(out)
+    if isinstance(document, dict) and document.get("schema") == "library-answer/1" and not unchecked:
+        from learnlib import lint
+        folder = (_after(argv, "--data") or [str(EXAMPLES)])[-1]
+        try:
+            problems = lint.check_answer(document, folder, _after(argv, "--catalogue"))
+        except lint.FolderUnreadable:
+            problems = []
+        if problems:
+            raise AssertionError("the checker disagrees with the answer of " + " ".join(map(str, argv[:2])) + ": "
+                                 + "; ".join(problems[:5]))
+    return code, document, err

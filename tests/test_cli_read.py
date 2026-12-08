@@ -34,7 +34,7 @@ class Get(unittest.TestCase):
 
     def test_each_kind_has_its_sections(self):
         for ident, sections in (("LRN-0001", ["summary", "lesson", "lacked", "evidence", "gaps", "proposed"]),
-                                ("PRP-0002", ["summary", "change", "verification", "lessons", "affected"]),
+                                ("PRP-0002", ["summary", "change", "verification", "lessons", "affected", "gaps"]),
                                 ("ANC-0001", ["summary", "clusters"]), ("DEC-0002", ["summary", "reason"])):
             with self.subTest(ident):
                 _, found, _ = run_json(["get", ident])
@@ -254,7 +254,7 @@ class Describe(unittest.TestCase):
     def test_what_it_says(self):
         _, found, _ = run_json(["describe"])
         self.assertEqual((found["library"], found["contract"]), ("learn", 1))
-        self.assertEqual([c["name"] for c in found["commands"]], ["describe", "catalogue", "get", "list", "gaps", "intake", "analyse", "propose", "accept", "reject"])
+        self.assertEqual([c["name"] for c in found["commands"]], ["describe", "catalogue", "get", "list", "gaps", "check", "intake", "analyse", "propose", "accept", "reject"])
         self.assertEqual([t["name"] for t in found["tools"]], ["learn_describe", "learn_find", "learn_gaps", "learn_get", "learn_list"])
         self.assertEqual([w["word"] for w in found["vocab"]["status"]], ["skeleton", "drafted", "reviewed", "tested"])
         self.assertEqual(found["vocab"]["action_effect"], ["read-only", "changes"])

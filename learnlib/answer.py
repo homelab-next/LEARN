@@ -12,7 +12,7 @@ TITLES = {"summary": "Summary", "lesson": "Lesson", "lacked": "What was lacking"
           "reason": "Reason"}
 SECTIONS = {
     "lesson": ("summary", "lesson", "lacked", "evidence", "gaps", "proposed"),
-    "proposal": ("summary", "change", "verification", "lessons", "affected"),
+    "proposal": ("summary", "change", "verification", "lessons", "affected", "gaps"),
     "analysis": ("summary", "clusters"),
     "decision": ("summary", "reason"),
 }
@@ -138,6 +138,9 @@ def sections(record, derived, shown):
                                f"catalogue_sha256: {c['content_sha256']}", f"item_sha256: {f['item_sha256']}"]
         else:
             out["affected"] = ["not checked: the item is a person's text, not an item of a catalogue"]
+        for key, name in (("gap_notes", "gap"), ("defaults", "default")):
+            for item in shown.lines(f[key], f"{key} of {ident}"):
+                out.setdefault("gaps", []).append(f"{name}: {item}")
     elif record.kind == "analysis":
         say("summary", "group_by", f["group_by"] or "an unknown word")
         say("summary", "generated", f["generated"])

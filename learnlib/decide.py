@@ -20,9 +20,9 @@ SEEN = ("accept refuses unless --verification-seen says that the verification ab
 
 
 class Refuse(Exception):
-    def __init__(self, code, message, problems=(), nearest=()):
+    def __init__(self, code, message, problems=(), nearest=(), notes=()):
         super().__init__(message)
-        self.code, self.problems, self.nearest = code, list(problems), list(nearest)
+        self.code, self.problems, self.nearest, self.notes = code, list(problems), list(nearest), notes
 
 
 def _line(value, option, required):
@@ -43,7 +43,7 @@ def run(library, root, word, ident, by, date, reason, verification_seen):
         return _run(library, root, word, ident, by, date, reason, verification_seen)
     except Refuse as refusal:
         document = contract.failure(command, refusal.code, str(refusal), problems=refusal.problems,
-                                    nearest=refusal.nearest, private=library.private)
+                                    nearest=refusal.nearest, notes=refusal.notes, private=library.private)
         return document, contract.exit_of(document)
 
 
@@ -79,7 +79,7 @@ def _run(library, root, word, ident, by, date, reason, verification_seen):
         if not verification_seen:
             raise Refuse("rejected", f"{proposal.id}: {SEEN}", problems=[
                 f"observable: {shown.line(v['observable'], 'the observable of ' + proposal.id)}",
-                f"expected: {shown.line(v['expected'], 'the expected of ' + proposal.id)}"])
+                f"expected: {shown.line(v['expected'], 'the expected of ' + proposal.id)}"], notes=shown.notes)
     elif superseded:
         notes.append(f"{proposal.id} is replaced by {', '.join(derived.replaced_by[proposal.id])}: this decision counts for nothing")
     record = {"schema": KINDS["decision"][1], "id": None, "proposal": proposal.id, "proposal_sha256": proposal.sha256,
@@ -132,7 +132,7 @@ def _run(library, root, word, ident, by, date, reason, verification_seen):
     if root is None:
         notes.append("nothing was stored: no --data folder was given; the ID shown is the one it would take")
     data = {"written": written, "id": record["id"], "proposal": proposal.id, "proposal_sha256": proposal.sha256,
-            "decision": word, "word": STATED[word], "counts": counts, "state": state,
+            "decision": word, "word": STATED[word], "counts": counts, "proposal_state": state,
             "by": shown.line(by, f"by of {record['id']}"), "date": date,
             "reason": None if reason_line is None else shown.line(reason, f"reason of {record['id']}"),
             "verification_seen": record["verification_seen"], "stated": True}

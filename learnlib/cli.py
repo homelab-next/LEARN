@@ -14,12 +14,12 @@ import os
 import sys
 import traceback
 
-from . import analyse, catalogue, contract, decide, describe, intake, propose, serve, snapshot, store
+from . import analyse, catalogue, checkcmd, contract, decide, describe, intake, propose, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse", "propose", "accept", "reject")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "intake", "analyse", "propose", "accept", "reject")
 
 
 class Unreadable(Exception):
@@ -57,6 +57,7 @@ def parser():
     many.add_argument("--limit")
     gap = sub.add_parser("gaps", parents=[common, snaps], help="libraries with no lesson, lessons with no proposal")
     gap.add_argument("--limit")
+    sub.add_parser("check", parents=[common, snaps], help="the independent checker over a data folder")
     take = sub.add_parser("intake", parents=[common], help="store improvement/1 files as lessons (needs --data)")
     take.add_argument("files", nargs="*", metavar="FILE")
     take.add_argument("--severity")
@@ -151,6 +152,16 @@ def main(argv=None):
             for note in library.folder_notes() + extra:
                 print(f"learn: note: {note}", file=sys.stderr)
             return 3 if incomplete else 0
+        if command == "check":
+            document, code = checkcmd.run(args.data if private else DATA, args.catalogue, private)
+            if as_json:
+                _emit(dumps(document))
+            elif document["ok"]:
+                _emit(text_of(document))
+            else:
+                for said in [document["error"]["message"], *document["error"]["problems"]]:
+                    print(f"learn: {said}", file=sys.stderr)
+            return code
         snaps = snapshot.load(getattr(args, "catalogue", []) or [])
         if command in ("intake", "analyse", "propose", "accept", "reject"):
             if command == "intake":

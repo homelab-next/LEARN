@@ -39,14 +39,19 @@ def _envelope(command, ok, private, trust, notes, cut):
 
 
 def answer(command, data, *, trust=None, notes=(), cut=False, private=False):
+    cut = cut or any(n.startswith("cut:") for n in notes)    # a note that says something was cut is a cut (L38)
+    if cut and isinstance(data, dict) and not data.get("more"):
+        # a cut is counted (L30, L38): `more` is what was left out; where a text or a list inside one record was cut, each cut
+        # the notes name counts one
+        data = {**data, "more": max(1, len([n for n in notes if n.startswith("cut:")]))}
     return {**_envelope(command, True, private, trust, notes, cut), "data": _plain(data)}
 
 
-def failure(command, code, message, *, problems=(), nearest=(), private=False):
+def failure(command, code, message, *, problems=(), nearest=(), private=False, notes=()):
     if code not in ERRORS:
         raise ValueError(f"no error code {code!r}")
     error = _plain({"code": code, "message": message, "problems": list(problems), "nearest": list(nearest)})
-    return {**_envelope(command, False, private, None, (), False), "error": error}
+    return {**_envelope(command, False, private, None, notes, False), "error": error}
 
 
 def exit_of(document, incomplete=False):

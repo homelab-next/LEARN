@@ -895,6 +895,8 @@ def check_answer(document, folder, catalogues=()):
     standings = derive_standings(folder)
     texts = list(_strings(document))
     stated = False
+    # L10 is about a decision shown: the words an error lists (the states a `--state` may name) show none
+    shown_texts = list(_strings(data)) if document.get("ok") is True else []
     for d in _dicts(document):
         did = d.get("id")
         for key in ("state", "status"):
@@ -925,7 +927,7 @@ def check_answer(document, folder, catalogues=()):
         if d.get("affected_checked") is True and not list(catalogues):
             if d.get("stale") is False or not any("not known" in n.lower() for n in notes):
                 add("L44 a checked proposal is shown without saying its staleness is not known")
-    if any(re.search(r"(accepted|rejected)-stated", t) for t in texts if t not in notes):
+    if any(re.search(r"(accepted|rejected)-stated", t) for t in shown_texts if t not in notes):
         stated = True
     if stated and not any("stated" in n for n in notes):
         add('L10 a stated decision is shown without the word "stated" in the notes')
