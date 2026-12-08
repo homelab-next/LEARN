@@ -423,3 +423,73 @@ P25. **MCP.** `learn_phase` takes `documents` (objects), `case`, `made_at`, `for
 **The example documents** (`learnlib/data/phase-examples/documents/`): cycle 1 is 125 lines (28 items: 7 leads, 17 steps, 4
 proposals; 3 gaps; 4 proposals waiting); cycle 2 is 138 lines (28 items, 17 of them byte-for-byte as before, 11 retired with the new
 ledger as the cause, none changed; 2 proposals still waiting). The retired leads are the two items now scored done.
+
+## Following revision 2
+
+Date: 2026-12-08. LEARN now follows part 17, revision 2 (`docs/contract-17.md`, "part 17, revision 2"; HUB's amendments A1 to A12).
+The spine is HUB's three files again, unchanged (and the small parts under them and the registry data); `describe --json` says
+`part17_revision: 2`. Points P1, P2, P3, P4, P6, P7, P8, P9, P13 and P14 above describe the awkwardness that revision 2 removed;
+they are left as they were written, as the record of what was worked around.
+
+**What changed**
+
+R1. **The registry.** HUB's registry lists `lead`, `look`, `proposal`, `improvement/1` and EVAL's `eval-ledger/1`. The `EXTRA_*`
+    patch in `learnlib/spine/__init__.py` is gone, and no test patches a global default; `phasecmd` hands `registry=` to the reader
+    and the tests hand it to `phasedoc.check`. A test holds LEARN's `describe` phase block to HUB's registry entry for `learn`.
+R2. **No wording workaround.** The `d·one` dots, `ASM-dot` and the `[hash]` mask of carried text are gone: a carried row is
+    exempt from the hash rule and no checker reads the words of a text. A proposal whose text holds done, applied, adopted and
+    accepted passes both checkers unchanged (a test for each). `ledgers.carriable` no longer refuses an ID that holds an outcome word
+    (the contract no longer has the list); it still refuses what a checker takes for a hash, a time or a path.
+R3. **Steps under their lead.** A `look`'s `group` is its lead's ID, and so is a proposal's where it is addressed to the same
+    library; a proposal for another library is grouped under the heading `for <library>`. A lead's `group` is that heading. The
+    items are written in the order lead, steps, proposals for one item.
+R4. **`shown`, not `detail`.** `For`, `Score`, `Reason` and `Issues` are `shown` rows; the lead's and the step's sentence lost the
+    score and the count it used to repeat. `detail` (`addressed_to:... key`) is data only and is never printed.
+R5. **Causes and what a lead rests on.** A lead rests on the plan item (where handed in), the ledger rows of its item (a ledger's
+    `row` IDs are citable, A4) and its issues. Causes: `ledger-row` (the row), `issue` (the record's hash; an issue has no `id`),
+    `outcome`, `record` (a lesson, by its `id`). Retiring cites a ledger row. A lead is added or changed in a cycle handed only a ledger
+    and issues; `GAP-kept-...` is left for the case where nothing at all can be cited. The test that said such a lead could not be
+    added now says it is, with the ledger row as the cause.
+R6. **Views.** `--for` prints `view_of`, `view_for`; `--out` with it is still exit 2; a view handed in is named by `view_of` in
+    `built_from` and is not the earlier document. `phase.view` lists every token of the registry.
+R7. **EVAL's real ledger** (read from `evallib ledger new` and the examples EVAL ships, nothing else). What it writes and the old
+    reader did not take: `kind` (`row`, `measure-row`); `key` and `replaces` (a correction repeats the `row` ID with a new `key`, and
+    `replaces` is the `key` of the row it replaces; a row with no `key` is called by its `row`, so the old reader would have dropped the
+    correction as a repeated ID); `unplanned` rows with an empty `item` (counted, no lead: `ASM-unplanned`); objectives written under
+    their own list `[[objective]]`, not under `[[row]]`; measure rows scored `unknown`; blank scores in a form not yet filled (not
+    scored: counted and a gap). Keys the reader does not know are kept and named in `ASM-ledger-keys`. `tests/test_phase_eval.py` feeds
+    every example ledger of EVAL, with its own folder's guide and plan documents, and holds: no traceback, both checkers pass, one lead for
+    each item not scored done or met and none for an item scored done. On the examples as they were read: 5 ledgers, 3 read, 2 skipped (both
+    are blank forms, nothing scored: a printed SKIP, counted).
+
+**What is still awkward**
+
+W1. **An objective cannot be cited.** The checkers hold a ledger's citable IDs to its list `row` (A4); EVAL writes objectives under
+    `[[objective]]`. An objective's lead is made, but it rests on no ledger row and cites none: in a later cycle, with no plan, issue or
+    outcome behind it, it is the gap `GAP-kept-...`. The fix is a line in 17.5: the `row` IDs of every list of an `eval-ledger/1`.
+W2. **"One lead per item" and the joined lead.** The rows left unknown with nothing behind them are still ONE lead (existing tests
+    and the examples hold that). The cross test therefore counts an item as led once if its own lead exists or the joined lead rests
+    on one of its rows.
+W3. **A score that needs no look** is `done`, `met`, `not-applicable`, `no-target` (P10). A reader of the brief may want a lead for a
+    `not-applicable`; none is made.
+W4. **A lead is a heading row with steps under it, all in one table.** The renderer puts a lead and its steps (and proposals) in one
+    table with the columns Kind, State, Why, For, Score, Issues, Reason: wide, and a row that holds a handed-in sentence is over 120
+    characters, which the screen count wraps. 26 of the 76 lines of sections 1 to 5 of the first example are that long.
+W5. **Two screens still not met.** The examples are 116 and 129 lines of text (from 125 and 138); sections 1 to 5 take 103 and 99
+    screen lines (they took 125 and 125): three screens, from four. There is no legend, because LEARN has no item kind for one in the
+    registry (`word` is EVAL's), so none is made. What would shorten them: section 2 repeats every gap and every proposal that
+    sections 5 and 6 hold again (12 lines); the step "as planned" repeats a plan item's sentence (7 lines); a step for each ledger row
+    and each issue could be one step per item; the wrapped lines could be cut at 120 characters (the cut text is then `unused` with a
+    fault, exit 3, which is worse). None of these is the contract's to remove without losing what a reader needs.
+W6. **The kit and the view.** `phase.view.values` lists the whole registry, so the kit makes a view for each of the eighteen tokens
+    (about ten seconds, and every one is a document the independent checker reads). A shorter list would be a smaller promise.
+W7. **Existing tests changed.** No test was deleted or loosened. Tests that asserted the workaround or the old shape were turned
+    to assert the new one: the dot (`Masks`) now asserts the words are shown as written; `test_without_the_plan_...` now asserts the
+    lead is added with a ledger row as its cause; the `group`, `describe` keys, `upstream-item` cause and "scored ..." text
+    assertions look at the new places (group is the lead's ID; `view`; `ledger-row`; `shown`). `registry_file` in `tests/support.py` is
+    HUB's data as vendored.
+
+**The example documents** (regenerated by `python3 -m tests.make_phase_examples --ship`, compared byte for byte): cycle 1 is 116
+lines (before 125; 28 items: 7 leads, 17 steps, 4 proposals; 3 gaps; 4 proposals waiting); cycle 2 is 129 lines (before 138; 11 items
+retired with a ledger row as the cause, none changed; 2 proposals still waiting). Both pass HUB's independent checker alone and with
+the inputs, with `--registry`, and the whole kit (the three new rules included).

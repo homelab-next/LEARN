@@ -56,7 +56,7 @@ A traceback never reaches standard output.
 ## Phase: where to look
 
 `learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
-is the phase of the family's loop that comes after EVAL (family contract part 17, `docs/contract-17.md`; what it does here is
+is the phase of the family's loop that comes after EVAL (family contract part 17, revision 2, `docs/contract-17.md`; `describe --json` says `part17_revision: 2`; what it does here is
 `docs/phase-spec.md`). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
 act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
 done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each
@@ -68,13 +68,21 @@ document the data allows and lists each gap with what would close it; handed not
 
 | Item | What it is |
 |---|---|
-| `lead` | one for each library item that was not scored done or met, addressed to the library the ledger row names; the rows left unknown with nothing behind them are ONE lead |
-| `look` | a step under a lead, in the order to look: the item as planned, each ledger row, the issues in time order, the outcome's own account, what the item rests on |
+| `lead` | one for each library item that was not scored done or met, addressed to the library the ledger row names (leads are grouped by that library); the rows left unknown with nothing behind them are ONE lead. It shows `For`, `Score` (the scorer's word) and `Issues` (a count) beside it, and rests on the ledger rows of the item |
+| `look` | a step directly under its lead (its `group` is the lead's ID), in the order to look: the item as planned, each ledger row (`Score` and `Reason`, the scorer's words, carried), the issues in time order, the outcome's own account, what the item rests on |
 | `proposal` | a change to that library's content or plan, always `proposed` and never applied, and only where an issue or a lesson supports it |
 
+Handed-in text is shown as it was written (one line, screened; a carried row is not read for words, hashes or paths), so a proposal
+that says an issue was `done` or `applied` needs no mark. What a reader sees beside an item is its `shown` rows; `detail` is data
+for programs and is never printed. Causes name what was handed in: a `ledger-row`, an `issue`, an `outcome` or a lesson `record`, so
+a cycle handed only a ledger and issues can add, change and retire leads without a plan document. The ledger reader takes what EVAL
+writes (`kind`, `key`, `replaces`, `unplanned`, `[[objective]]` rows with `read`) and says the keys it does not know.
+
 A second call that is handed the first document keeps every lead that still concerns the same item, and retires a lead whose item
-is now scored done or met, with the ledger as the cause. `--for TOKEN` prints the same document narrowed to what is addressed
-to that module (one line says how many others were left out); a receiving module reads `addressed_to` in each lead's `detail`.
+is now scored done or met, with a ledger row as the cause. `--for TOKEN` prints a view: the same document narrowed to what is addressed
+to that module (one line says how many others were left out), with `view_of` (the data hash of the full document) and `view_for`; it is
+never written with `--out` (exit 2), and a view handed in to another call is named in `built_from` by `view_of`. `describe` declares it
+under `phase.view`. A receiving module reads `addressed_to` in each lead's `detail`.
 `learn outcome new` and `learn issue new` print the blank forms of the two records a person writes back. `learnlib/data/phase-examples`
 holds an invented run of two cycles, made by `python3 -m tests.make_phase_examples` and compared byte for byte by a test. The
 MCP server has a read-only `learn_phase` tool (documents as objects in, the data of the document out).
