@@ -1,9 +1,10 @@
 """The learn command: describe the library, list what it holds, get one record or one part of it, list what has no proposal,
-write the catalogue, store improvement files as lessons (intake) and group the lessons (analyse).
+write the catalogue, store improvement files as lessons (intake), group the lessons (analyse), state the proposals a lesson
+names (propose) and write a person's stated decision on one (accept, reject).
 
 With --json a command prints one library-answer/1 (or the catalogue or describe document) and nothing else; a command line
-that cannot be read is then answered with the error unknown-argument. Without --json it prints a text form. Only intake and
-analyse write, and only their own records under --data; nothing is run or fetched.
+that cannot be read is then answered with the error unknown-argument. Without --json it prints a text form. Only intake,
+analyse, propose, accept and reject write, and only their own records under --data; nothing is run or fetched.
 
 Exit 0 done; 3 served with something left out or odd; 1 refused or a failed check; 2 input it does not know or cannot read.
 """
@@ -13,12 +14,12 @@ import os
 import sys
 import traceback
 
-from . import analyse, catalogue, contract, describe, intake, propose, serve, snapshot, store
+from . import analyse, catalogue, contract, decide, describe, intake, propose, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse", "propose")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse", "propose", "accept", "reject")
 
 
 class Unreadable(Exception):
@@ -72,6 +73,15 @@ def parser():
     prop.add_argument("--verification-expected")
     prop.add_argument("--replaces", help="the proposal this one replaces (PRP-NNNN)")
     prop.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
+    for word in ("accept", "reject"):
+        one = sub.add_parser(word, parents=[common], help=f"write a stated {word} decision on a proposal (needs --data)")
+        one.add_argument("id")
+        one.add_argument("--by", required=True, help="who decides: a typed name proves nothing, so it is only stated")
+        one.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
+        if word == "accept":
+            one.add_argument("--verification-seen", action="store_true", help="the proposal's verification was read")
+        else:
+            one.add_argument("--reason", required=True, help="why")
     return top
 
 
@@ -142,11 +152,14 @@ def main(argv=None):
                 print(f"learn: note: {note}", file=sys.stderr)
             return 3 if incomplete else 0
         snaps = snapshot.load(getattr(args, "catalogue", []) or [])
-        if command in ("intake", "analyse", "propose"):
+        if command in ("intake", "analyse", "propose", "accept", "reject"):
             if command == "intake":
                 document, code = intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
             elif command == "analyse":
                 document, code = analyse.run(library, args.data, args.by, args.date)
+            elif command in ("accept", "reject"):
+                document, code = decide.run(library, args.data, command, args.id, args.by, args.date,
+                                            getattr(args, "reason", None), getattr(args, "verification_seen", False))
             else:
                 document, code = propose.run(library, args.data, args.id, args.item, snaps, args.verification_observable,
                                              args.verification_expected, args.replaces, args.date)

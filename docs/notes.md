@@ -180,3 +180,24 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     have no snapshot (staleness not known, none shown fresh) and a note per stale one; `gaps` adds a row `proposal-stale` for each live stale
     proposal. The MCP tools take no snapshot, so they always say not known.
 54. **`propose` without `--data`** reads the shipped examples, writes nothing, and says the IDs are those it would take.
+
+### Stage B, task 11: decisions
+
+55. **Dry run.** `accept` and `reject` without `--data` write nothing, say which ID they would take, and still refuse what they would
+    refuse (so `describe` can carry an example that the contract test runs over the shipped examples).
+56. **Refusals and exit codes.** `accept` refuses with exit 1 (`rejected`): no verification, a superseded proposal, no `--verification-seen`
+    (the refusal lists the observable and expected text, screened, so the person can read what they confirm), two files with one decision ID.
+    An unknown proposal ID is exit 2 with the nearest PRP IDs (an ID of another kind is unknown, never substituted); a bad date, a blank
+    `--by`, a blank `--reason` are exit 2 `bad-input`. A missing `--reason` or `--by` on the command line is exit 2 (unknown-argument).
+57. **`reject` of a superseded proposal** is written (the design lists the refusals of `accept` only) with a note that it counts for nothing.
+58. **Text.** `--by` and `--reason` are stored as their one-line reading (no control or format character: L35) cut at 1000; a hidden
+    character or a cut is noted, and the answer shows the text screened from what was typed, so a hidden character makes it
+    `[withheld: obscured]` in every output. `reason` is null for an accept (an `accept --reason` is not an option), `verification_seen` is
+    true for an accept and false for a reject.
+59. **What a new decision says about the old ones.** The answer says whether the new decision counts (`data.counts`, the later date or on
+    equal dates the higher number) or is outweighed, and names the decision it displaces or is displaced by. `data.state` is the
+    proposal's state after the write; the decision's own word is `data.word` (`accepted-stated` or `rejected-stated`).
+60. **Exit 3 on a write** follows `analyse`: the folder holds a note, or `--by`/`--reason` was cut. A stale earlier decision is a standing,
+    not a folder note, so deciding again after a hand edit of the proposal is exit 0.
+61. **MCP.** A test lists the server's tools and holds that they are exactly the five read tools, with no decide, propose, intake or
+    analyse tool, no person's name or date argument, and `readOnlyHint` on each.

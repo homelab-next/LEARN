@@ -47,6 +47,13 @@ COMMANDS = (
     {"name": "propose", "emits": contract.ANSWER,
      "arguments": ["id", "item", "catalogue", "verification-observable", "verification-expected", "replaces", "date"],
      "action_effect": "changes", "example": ["propose", "LRN-0001", "--date", "2026-01-02", "--json"]},
+    # a decision is a claim written in a file: `accepted-stated` / `rejected-stated`; no MCP tool writes one
+    {"name": "accept", "emits": contract.ANSWER, "arguments": ["id", "by", "date", "verification-seen"],
+     "action_effect": "changes",
+     "example": ["accept", "PRP-0001", "--by", "B. Reviewer", "--date", "2026-03-12", "--verification-seen", "--json"]},
+    {"name": "reject", "emits": contract.ANSWER, "arguments": ["id", "by", "date", "reason"], "action_effect": "changes",
+     "example": ["reject", "PRP-0001", "--by", "B. Reviewer", "--date", "2026-03-12", "--reason", "The wording is unclear.",
+                 "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as (a find is a list with a query)

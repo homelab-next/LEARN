@@ -7,10 +7,11 @@ them by root cause and states proposals (a concrete change to another library's 
 It takes no action: no network contact, no credentials, no change to any system. Python 3.11 or later, standard library
 only. Package `learnlib`, command `learn`, token `learn`.
 
-**Status: stage A of the plan (`docs/plan.md`) without the MCP server, and the first three tasks of stage B.** What is built:
+**Status: stage A of the plan (`docs/plan.md`) without the MCP server, and tasks 7 to 11 of stage B.** What is built:
 the stored records of four kinds and their computed state, the commands that read them by ID, the danger screen, intake of
-`improvement/1` files and the analysis that groups lessons. What is not built yet: `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
-read-only MCP server (`tests/test_mcp.py` is written and skipped until `learnlib/mcp.py` exists). Real lessons live in your
+`improvement/1` files, the analysis that groups lessons, proposals checked against catalogue snapshots, stated decisions and the
+read-only MCP server (it serves five read tools and no tool writes anything). What is not built yet: the private overlay
+(`--context` is accepted and ignored, with a note) and the independent checker. Real lessons live in your
 own data folder, never in this repository, which ships invented examples.
 
 ## Use
@@ -25,6 +26,8 @@ learn list --state proposed --library hunt --json
 learn list --query isolation
 learn get LRN-0004
 learn get PRP-0001 --section affected --json
+learn accept PRP-0001 --by "B. Reviewer" --date 2026-03-12 --verification-seen   # a dry run: nothing is written without --data
+learn reject PRP-0001 --by "B. Reviewer" --date 2026-03-12 --reason "The wording is unclear." --json
 learn get DEC-0005   # exit 3: the decision is stale
 learn gaps
 learn catalogue --json
@@ -79,6 +82,18 @@ the answer says why in a gap note or a default row. A new lesson whose key match
 A checked and an unchecked proposal never merge. `get`, `list` and `gaps` take `--catalogue` too: a checked proposal whose item
 changed or is gone is served with a note and exit 3; without a snapshot its staleness is "not known", never fresh. Without
 `--data` `propose` writes nothing.
+
+## Decisions
+
+`learn accept PRP-NNNN --by NAME --date D --verification-seen --data DIR` and `learn reject PRP-NNNN --by NAME --date D --reason
+TEXT --data DIR` write `decisions/DEC-NNNN.json`, a `learn-decision/1` bound to the proposal's hash. A typed name proves
+nothing, so a decision is a claim written in a file and every output says so: the states are `accepted-stated` and
+`rejected-stated`, never `accepted` or `rejected` (those wait for an authenticated record from the host, which is not built).
+`accept` refuses (exit 1) a proposal with no verification, a replaced (superseded) proposal, and a call without
+`--verification-seen` (the refusal shows the verification text to read); `reject` needs a reason. `--by` and the reason are read
+as one printable line and screened when shown. Deciding again writes a new decision: the later date wins, equal dates the higher
+number. A proposal edited by hand after a decision makes that decision stale and it counts for nothing. No MCP tool writes
+a proposal or a decision. Without `--data` these commands write nothing.
 
 ## The records
 
