@@ -14,7 +14,7 @@ module each concerns.
 | Complete input | a filled EVAL ledger with the guide it was scored against; the issues logged during the work; the phase documents concerned |
 | Also takes | lesson records (`improvement/1`) from any phase; a reader's feedback on a product; its own earlier document |
 | Draws on | its grouping rule (by kind, library and subject); catalogue snapshots, to name the item a lead concerns |
-| Items | `lead` (one per item that was not done or not met, grouping every row and issue about it; addressed to a library), `proposal` (a change to that library's content or plan: always a `proposed` row for the receiving module) |
+| Items | `lead` (one per item or objective that was not done or not met, grouping every row and issue about it, which are written beside it; addressed to a library), `look` (one more place to look that LEARN names itself), `proposal` (a change to that library's content or plan: always a `proposed` row for the receiving module), `word` (the legend) |
 | Same across cycles | a lead is the same while it concerns the same item |
 | Recommends | where to look first: the issues logged against the item, in order of time |
 | Assumes | nothing about why. It never states a cause. |

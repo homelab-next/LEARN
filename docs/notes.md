@@ -493,3 +493,57 @@ W7. **Existing tests changed.** No test was deleted or loosened. Tests that asse
 lines (before 125; 28 items: 7 leads, 17 steps, 4 proposals; 3 gaps; 4 proposals waiting); cycle 2 is 129 lines (before 138; 11 items
 retired with a ledger row as the cause, none changed; 2 proposals still waiting). Both pass HUB's independent checker alone and with
 the inputs, with `--registry`, and the whole kit (the three new rules included).
+
+## Following revision 3
+
+Date: 2026-12-08. LEARN now follows part 17, revision 3 (`docs/contract-17.md`, "part 17, revision 3"; HUB's changes C1 to C16). The
+spine (`phasedoc.py`, `records.py`, `inputs.py`, and `registry.py` with the registry file) and the contract are HUB's again, unchanged
+(`tests/test_spine.py` holds them equal); `describe --json` says `part17_revision: 3`. `learnlib/lint.py` is not touched.
+
+**What changed**
+
+V1. **What was handed in goes beside the lead (C1).** `shown` was where the score, the reason, the issue count and the "as planned"
+    step lived; a new issue changed the lead's count and its `rests_on`, so the lead changed every cycle. Now a lead's `shown` is
+    `For` only, and its `beside` rows are `Planned` (once), `Scored` and `Reason` (the scorer's, each cited by its ledger row),
+    `Issue` (each, in time order), `Outcome` (the newest) and, for a lesson, `Lesson` and `Says`. Each is carried text with the hash
+    of its input and the record's own ID where it has one. A lead no longer rests on its issues (a proposal does), and its text holds
+    no count (except the joined lead of the rows left unknown, whose text says how many). So a lead is the same item, hash and all,
+    while the same thing is open, whatever issue is logged: a test logs three issues in cycle 2 and holds every lead's item equal
+    but for `beside`. Handing in an outcome changes `beside` and nothing else (the kit's `beside-does-not-edit-an-item`); an outcome a
+    `beside` row names is not `unused`, an older one and one for an item with no lead are (not a fault).
+V2. **Objectives (C2).** The registry lists `objective` as citable beside `row`; a ledger is cited as `<row>#<key>` where a row has a
+    key (`Row.cite`). An objective scored not-met or partly-met has a lead of its own that rests on its row, and a ledger that holds
+    only `[[objective]]` rows is read (`row` and `objective` are each optional in EVAL's ledger).
+V3. **`also` (C3).** A lead's `changes` row has the ledger row as `cause` and the issue and the outcome as `also`.
+V4. **Legend.** Four `word` items with `legend: true` (what a lead, a look and a proposal are; a proposal changes nothing until a
+    person takes it in the other module; nothing here says why), not counted in the two screens, kept in a view.
+V5. **`concerns` and `under` (C12, C13).** A lead, and its proposals, carry forward the `concerns` of the plan item the lead is
+    about, and what that item sits `under` as `plans:<id>` references, so the receiving module can match them. Nothing is read from
+    `detail`.
+V6. **A superseding plan (C8).** The newest plan document that `supersedes` another and lists an item in `not_carried` makes a lead
+    about that item carry `Planned` (the row's text) and `Not carried` (the reason, and `by`) beside it, and propose nothing.
+V7. **Shorter.** Section 5 lists only gaps not for a person (HUB's renderer); a look is only what LEARN itself names (the plan item's
+    own `rests_on`, the item a lesson concerns), so the item as planned, each row, each issue and the outcome are carried once, beside
+    the lead. A proposal no longer says `in <library>` (the `For` column does). Two assumptions are one line each.
+V8. **`phase.view`** keeps the full list of readers (every token of the registry); the kit now tries the first and the last.
+
+**Lines** (sections 1 to 5, a screen is 40 lines of 120 characters, the legend not counted): before 103 and 99 (three screens);
+now 77 and 73 (two). Whole files: 116 and 129 lines before, 115 and 121 now. Cycle 2: 15 items, all 15 with the same hash as in
+cycle 1, 6 byte for byte the same (the four legend items, one lead, one proposal); the others differ only in the hash of the new
+ledger they cite (`beside` and `rests_on` `input`), and 4 are retired (2 leads, 2 proposals) with a ledger row as the cause.
+
+**What is still awkward**
+
+X1. **Two screens depends on the ledger.** The ten-item example fits (77 lines) because most of its leads have one issue at most. A
+    lead with three issues and a measure is one beside line of 300 characters, three lines; and every proposal is printed twice (section 2
+    and its lead's table), two lines each when the issue it carries is longer than 60 characters. A proposal that says only what to
+    change, and not the issue's words, would be short; the issue's words are the evidence the proposal rests on.
+X2. **"Byte for byte" is not the whole of beside.** A beside row names its input by hash, so a new ledger changes the `input` of every
+    `Scored` row though nothing said changed. The contract keeps `beside` out of the hash for this reason; "the same item" is its hash.
+X3. **A lead that rests on nothing but issues** (no plan handed in, no ledger row) still rests on its issues, so a new issue moves it;
+    the issues that name no item make a lead that rests on nothing. Said here; no checker asks for more.
+X4. **`Scored` for a measure or an objective** is `<word> (<row>)`, because a beside line prints only label and text and two `Scored` rows
+    would otherwise not be told apart. The row ID is carried text, not a LEARN sentence.
+X5. **Existing tests changed, none loosened.** Those that asserted steps under a lead (as planned, row, issue, outcome) now assert
+    the same things in `beside`; the count of items in the second example, the `citable` flag of an objective (now true), the proposal
+    wording (no `in <library>`) and the `part17_revision` follow the contract. `tests/test_phase_r3.py` is new.
