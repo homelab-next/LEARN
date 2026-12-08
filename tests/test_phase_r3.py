@@ -216,7 +216,7 @@ class Short(unittest.TestCase):
 
     def test_describe_keeps_the_full_list_of_readers(self):
         self.assertEqual(describe.build()["phase"]["view"]["values"], sorted(REGISTRY.modules))
-        self.assertEqual(describe.build()["part17_revision"], 3)
+        self.assertEqual(describe.build()["part17_revision"], 4)
 
 
 if __name__ == "__main__":
