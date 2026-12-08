@@ -6,13 +6,12 @@ staleness are derived here on every call from the records present.
 import difflib
 import re
 
-from . import answer as view, contract, state, store, text
+from . import answer as view, contract, snapshot, state, store, text
 from .canon import sha256
 from .model import (KIND_ORDER, KINDS, LIBRARIES, LIST_CAP, NOTE_CAP, NOTES, PROPOSAL_STATES, ROWS_CAP, STATES)
 
 QUERY_CAP = 200
 QUERY_WORDS = 10
-NOT_KNOWN = "staleness not known: no catalogue snapshot was supplied, so this checked proposal is not shown as fresh"
 
 
 class Refusal(Exception):
@@ -110,8 +109,9 @@ def _notes(library, extra=()):
     return library.folder_notes() + list(extra)
 
 
-def get(library, ident, section=None):
+def get(library, ident, section=None, snaps=None):
     """(the answer, whether it is served incomplete)."""
+    snaps = snaps or snapshot.load([])
     ident = _token(ident, "id")
     record = library.store.find(ident)
     if record is None:
@@ -151,8 +151,10 @@ def get(library, ident, section=None):
         if item.state == "superseded":
             extra.append(f"superseded: {', '.join(derived.replaced_by[ident])} replaces this proposal; "
                          "a decision on it counts for nothing")
-        if record.fields["affected_checked"]:
-            extra.append(NOT_KNOWN)
+        word, said = snaps.staleness(record.fields)
+        if said:
+            extra.append(said)
+        stale = stale or word == "stale"
     elif item.kind == "decision":
         named = library.store.get("proposal", record.fields["proposal"])
         if named is not None:
@@ -162,13 +164,13 @@ def get(library, ident, section=None):
         if item.standing == "stale":
             extra.append(NOTES["stale"])
             stale = True
-    staleness = ("not-known" if item.kind == "proposal" and record.fields["affected_checked"] else "not-applicable")
+    staleness = snaps.staleness(record.fields)[0] if item.kind == "proposal" else "not-applicable"
     data = {"id": item.id, "kind": item.kind, "title": item.title, "section": section, "text": body, "missing": missing,
             "state": item.state, "standing": item.standing, "sections": list(item.sections), "related": related,
             "staleness": staleness, "sha256": item.sha256, "record": item.fields}
-    notes = _notes(library, [n for n in dict.fromkeys(extra)] + item.notes)
+    notes = _notes(library, snaps.notes + [n for n in dict.fromkeys(extra)] + item.notes)
     return contract.answer("get", data, trust=contract.trust(item.status, None, item.line), notes=notes,
-                           private=library.private), stale or library.incomplete()
+                           private=library.private), stale or snaps.problem or library.incomplete()
 
 
 def _row(item, matched=None):
@@ -180,7 +182,8 @@ def _row(item, matched=None):
     return row
 
 
-def list_(library, phase=None, library_token=None, state_word=None, query=None, limit=None):
+def list_(library, phase=None, library_token=None, state_word=None, query=None, limit=None, snaps=None):
+    snaps = snaps or snapshot.load([])
     phase = None if phase is None else _token(phase, "phase")
     library_token = None if library_token is None else _token(library_token, "library")
     if state_word is not None:
@@ -209,13 +212,25 @@ def list_(library, phase=None, library_token=None, state_word=None, query=None, 
         rows.append((item, matched))
     shown = [_row(item, matched) for item, matched in rows[:limit]]
     more = len(rows) - len(shown)
-    notes = _notes(library, [n for item, _ in rows[:limit] for n in item.notes])
+    notes = _notes(library, snaps.notes + [n for item, _ in rows[:limit] for n in item.notes])
+    stale, unknown = False, 0
+    for item, _ in rows[:limit]:
+        if item.kind == "proposal":
+            word, said = snaps.staleness(item.record.fields)
+            if word == "stale":
+                notes.append(f"{item.id}: {said}")
+                stale = True
+            unknown += word == "not-known"
+    if unknown:
+        notes.append(f"staleness not known for {unknown} checked {'proposal' if unknown == 1 else 'proposals'}: no catalogue "
+                     "snapshot was supplied for the library, so none is shown as fresh")
     data = {"total": len(rows), "items": shown, "more": more}
     return contract.answer("list", data, notes=list(dict.fromkeys(notes)), cut=more > 0,
-                           private=library.private), library.incomplete()
+                           private=library.private), stale or snaps.problem or library.incomplete()
 
 
-def gaps(library, limit=None):
+def gaps(library, limit=None, snaps=None):
+    snaps = snaps or snapshot.load([])
     limit = _limit(limit)
     found = []
     named = {text.fold(r.fields["library"]) for r in library.store.ordered("lesson")}
@@ -225,25 +240,35 @@ def gaps(library, limit=None):
     for record in library.store.ordered("lesson"):
         if not library.derived.live_proposals(record.id):
             found.append({"type": "lesson-no-proposal", "id": record.id, "title": library.item(record).title})
+    stale, notes = False, []
+    for record in library.store.ordered("proposal"):
+        if record.id in library.derived.superseded:
+            continue
+        word, said = snaps.staleness(record.fields)
+        if word == "stale":
+            stale = True
+            found.append({"type": "proposal-stale", "id": record.id, "title": library.item(record).title})
+            notes.append(f"{record.id}: {said}")
     types = {}
     for row in found:
         types[row["type"]] = types.get(row["type"], 0) + 1
     shown = found[:limit]
     more = len(found) - len(shown)
     data = {"total": len(found), "types": types, "items": shown, "more": more}
-    return contract.answer("gaps", data, notes=_notes(library), cut=more > 0, private=library.private), library.incomplete()
+    return contract.answer("gaps", data, notes=_notes(library, snaps.notes + notes), cut=more > 0,
+                           private=library.private), stale or snaps.problem or library.incomplete()
 
 
-def run(lib, command, **arguments):
+def run(lib, command, snaps=None, **arguments):
     """(the answer, the exit code) of a command over a library; a Refusal becomes a failure answer."""
     try:
         if command == "get":
-            document, incomplete = get(lib, arguments.get("id"), arguments.get("section"))
+            document, incomplete = get(lib, arguments.get("id"), arguments.get("section"), snaps)
         elif command == "list":
             document, incomplete = list_(lib, arguments.get("phase"), arguments.get("library"),
-                                         arguments.get("state"), arguments.get("query"), arguments.get("limit"))
+                                         arguments.get("state"), arguments.get("query"), arguments.get("limit"), snaps)
         elif command == "gaps":
-            document, incomplete = gaps(lib, arguments.get("limit"))
+            document, incomplete = gaps(lib, arguments.get("limit"), snaps)
         else:
             raise ValueError(command)
     except Refusal as refusal:

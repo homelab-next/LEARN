@@ -13,12 +13,12 @@ import os
 import sys
 import traceback
 
-from . import analyse, catalogue, contract, describe, intake, serve, store
+from . import analyse, catalogue, contract, describe, intake, propose, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "intake", "analyse", "propose")
 
 
 class Unreadable(Exception):
@@ -39,19 +39,22 @@ def parser():
     common.add_argument("--json", action="store_true", help="print the library-answer/1 document")
     common.add_argument("--data", help="a data folder of stored records; without it the invented examples are read")
     common.add_argument("--context", help="the private folder (not read in this version)")
+    snaps = Parser(add_help=False)
+    snaps.add_argument("--catalogue", action="append", default=[], metavar="FILE",
+                       help="one library's catalogue --json output (library-catalogue/1); repeatable")
     sub = top.add_subparsers(dest="command", parser_class=Parser, required=True)
     sub.add_parser("describe", parents=[common], help="what the library emits")
     sub.add_parser("catalogue", parents=[common], help="the records as a library-catalogue/1 document")
-    one = sub.add_parser("get", parents=[common], help="one record, or one section of it")
+    one = sub.add_parser("get", parents=[common, snaps], help="one record, or one section of it")
     one.add_argument("id")
     one.add_argument("--section")
-    many = sub.add_parser("list", parents=[common], help="lessons and proposals")
+    many = sub.add_parser("list", parents=[common, snaps], help="lessons and proposals")
     many.add_argument("--phase")
     many.add_argument("--library")
     many.add_argument("--state")
     many.add_argument("--query")
     many.add_argument("--limit")
-    gap = sub.add_parser("gaps", parents=[common], help="libraries with no lesson, lessons with no proposal")
+    gap = sub.add_parser("gaps", parents=[common, snaps], help="libraries with no lesson, lessons with no proposal")
     gap.add_argument("--limit")
     take = sub.add_parser("intake", parents=[common], help="store improvement/1 files as lessons (needs --data)")
     take.add_argument("files", nargs="*", metavar="FILE")
@@ -61,6 +64,14 @@ def parser():
     group = sub.add_parser("analyse", parents=[common], help="group the lessons and store the analysis (needs --data)")
     group.add_argument("--by", default="root-cause")
     group.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
+    prop = sub.add_parser("propose", parents=[common, snaps],
+                          help="the proposals a lesson names, checked against catalogue snapshots (needs --data to store)")
+    prop.add_argument("id")
+    prop.add_argument("--item", help="the catalogue item the lesson's proposals are about")
+    prop.add_argument("--verification-observable")
+    prop.add_argument("--verification-expected")
+    prop.add_argument("--replaces", help="the proposal this one replaces (PRP-NNNN)")
+    prop.add_argument("--date", required=True, help="YYYY-MM-DD: nothing here reads a clock")
     return top
 
 
@@ -130,9 +141,15 @@ def main(argv=None):
             for note in library.folder_notes() + extra:
                 print(f"learn: note: {note}", file=sys.stderr)
             return 3 if incomplete else 0
-        if command in ("intake", "analyse"):
-            document, code = (intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
-                              if command == "intake" else analyse.run(library, args.data, args.by, args.date))
+        snaps = snapshot.load(getattr(args, "catalogue", []) or [])
+        if command in ("intake", "analyse", "propose"):
+            if command == "intake":
+                document, code = intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
+            elif command == "analyse":
+                document, code = analyse.run(library, args.data, args.by, args.date)
+            else:
+                document, code = propose.run(library, args.data, args.id, args.item, snaps, args.verification_observable,
+                                             args.verification_expected, args.replaces, args.date)
             if document["ok"]:
                 document["notes"] = document["notes"] + extra
             if as_json:
@@ -147,7 +164,7 @@ def main(argv=None):
                      "phase": getattr(args, "phase", None), "library": getattr(args, "library", None),
                      "state": getattr(args, "state", None), "query": getattr(args, "query", None),
                      "limit": _limit(getattr(args, "limit", None))}
-        document, code = serve.run(library, command, **arguments)
+        document, code = serve.run(library, command, snaps=snaps, **arguments)
         if document["ok"]:
             document["notes"] = document["notes"] + extra
         if as_json:

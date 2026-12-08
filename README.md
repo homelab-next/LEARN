@@ -9,7 +9,7 @@ only. Package `learnlib`, command `learn`, token `learn`.
 
 **Status: stage A of the plan (`docs/plan.md`) without the MCP server, and the first three tasks of stage B.** What is built:
 the stored records of four kinds and their computed state, the commands that read them by ID, the danger screen, intake of
-`improvement/1` files and the analysis that groups lessons. What is not built yet: proposals, `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
+`improvement/1` files and the analysis that groups lessons. What is not built yet: `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
 read-only MCP server (`tests/test_mcp.py` is written and skipped until `learnlib/mcp.py` exists). Real lessons live in your
 own data folder, never in this repository, which ships invented examples.
 
@@ -32,6 +32,9 @@ learn get LRN-9999   # exit 2: an unknown ID, with the nearest valid IDs
 learn intake learnlib/data/improvements/example-1.toml --date 2026-01-02   # a dry run: nothing is written without --data
 learn analyse --date 2026-01-02
 learn analyse --by library --date 2026-01-02 --json
+learn propose LRN-0001 --date 2026-01-02   # a dry run: the item is not checked, no catalogue for hunt
+learn propose LRN-0001 --catalogue learnlib/data/catalogues/hunt-example.json --date 2026-01-02 --json
+learn list --state proposed --catalogue learnlib/data/catalogues/hunt-example.json   # exit 3: an item changed since
 ```
 
 Exit codes: 0 done; 3 served but incomplete (a damaged or odd data folder, a stale decision); 1 refused or a failed check;
@@ -62,6 +65,20 @@ hold one ID, a record could not be written), 2 when no file was readable or an a
 learn intake report-1.toml report-2.toml --date 2026-01-02 --data ./my-lessons
 learn analyse --date 2026-01-02 --data ./my-lessons
 ```
+
+## Proposals
+
+`learn propose LRN-NNNN --date D [--item ID] [--catalogue FILE]... [--verification-observable T --verification-expected T]
+[--replaces PRP-NNNN] --data DIR` turns the changes a lesson names (`source_proposals`) into `proposals/PRP-NNNN.json`, one for
+each key (library, affected item). The affected item is CHECKED where that can be shown: `--catalogue FILE` is one library's
+`catalogue --json` output (`library-catalogue/1`), read as hostile data (schema first, a plain-token library, a size cap,
+at most 20,000 item IDs); an item ID named exactly once in the lesson's subject (else in the change) is the item, and the
+proposal records the snapshot and the item's hash. Where none, several or no snapshot, the item is the folded subject and
+the answer says why in a gap note or a default row. A new lesson whose key matches a live proposal does not change it
+(records are written once): it writes a new proposal that names the old one in `replaces` and lists the union of the lessons.
+A checked and an unchecked proposal never merge. `get`, `list` and `gaps` take `--catalogue` too: a checked proposal whose item
+changed or is gone is served with a note and exit 3; without a snapshot its staleness is "not known", never fresh. Without
+`--data` `propose` writes nothing.
 
 ## The records
 

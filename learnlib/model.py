@@ -26,6 +26,8 @@ LIST_CAP = 100       # entries of a list in a record
 ROWS_CAP = 200       # rows of one answer
 NOTE_CAP = 20        # notes shown of one answer; the rest are counted
 FILE_BYTES = 1 << 20  # the largest record file read
+SNAPSHOT_BYTES = 16 << 20   # the largest catalogue snapshot read (design 4.6)
+SNAPSHOT_IDS_CAP = 20_000   # the most item IDs read from one snapshot (design 4.6)
 FILES_CAP = 10_000   # the most files read from one folder
 
 NOTES = {

@@ -33,17 +33,20 @@ COMMANDS = (
      "example": ["describe", "--json"]},
     {"name": "catalogue", "emits": contract.CATALOGUE, "arguments": [], "action_effect": "read-only",
      "example": ["catalogue", "--json"]},
-    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section"], "action_effect": "read-only",
+    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section", "catalogue"], "action_effect": "read-only",
      "example": ["get", "LRN-0004", "--json"], "unknown": ["get", "LRN-9999", "--json"]},
-    {"name": "list", "emits": contract.ANSWER, "arguments": ["phase", "library", "state", "query", "limit"],
+    {"name": "list", "emits": contract.ANSWER, "arguments": ["phase", "library", "state", "query", "limit", "catalogue"],
      "action_effect": "read-only", "example": ["list", "--state", "proposed", "--json"]},
-    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit"], "action_effect": "read-only",
+    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit", "catalogue"], "action_effect": "read-only",
      "example": ["gaps", "--json"]},
     # without --data these two write nothing: they say what they would do (the example reads the shipped examples)
     {"name": "intake", "emits": contract.ANSWER, "arguments": ["files", "severity", "priority", "date"],
      "action_effect": "changes", "example": ["intake", "--date", "2026-01-02", "--json"]},
     {"name": "analyse", "emits": contract.ANSWER, "arguments": ["by", "date"], "action_effect": "changes",
      "example": ["analyse", "--date", "2026-01-02", "--json"]},
+    {"name": "propose", "emits": contract.ANSWER,
+     "arguments": ["id", "item", "catalogue", "verification-observable", "verification-expected", "replaces", "date"],
+     "action_effect": "changes", "example": ["propose", "LRN-0001", "--date", "2026-01-02", "--json"]},
 )
 
 # the MCP server's tools, each with the command it answers as (a find is a list with a query)

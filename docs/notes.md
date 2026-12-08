@@ -139,3 +139,44 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     reference) or clusters were cut from the answer (200 rows); 1 for two files with one ID (lesson or analysis) or an analysis
     too large for one record (1 MiB); 2 for a bad `--by` or date. The stored record always holds every cluster and every lesson ID;
     only the answer is cut.
+
+### Stage B, task 10: catalogue snapshots and proposals
+
+41. **A snapshot's hash must recompute.** A snapshot whose `content_sha256` is not the hash of its content (contract part 9: without
+    `content_sha256` and `taken`) is hand-edited and is unreadable (named, counts as not supplied, exit 3). Its `version` must be one
+    short line of text (at most 100) and its `content_sha256` a sha256, since a checked proposal stores both.
+42. **Limits of a snapshot.** The file is read to 16 MiB (`SNAPSHOT_BYTES`); the first 20,000 entries of `items` are read and the rest
+    counted as a cut (`cut: ... item IDs were not read`, `cut: true`, exit 3). At most 100 snapshot files are read, the rest counted.
+43. **Unusable items.** An item whose `id` has a character outside `A-Z a-z 0-9 . _ : @ -` (a look-alike letter included), or whose `sha256`
+    is not a sha256, is skipped and counted in a note (exit 3). An ID that two items hold is matched to neither (both skipped): an ID is
+    only ever matched exactly, with its case. Nothing else of an item is read, so no snapshot text is ever shown.
+44. **Two snapshots for one library** (matched without regard to case) on one command line: none is used and the note says so. The overlay's
+    files are task 14; only `--catalogue` is read now.
+45. **The rows of 4.6 live in the answer, not in the record.** `learn-proposal/1` has no field for a gap note or a `defaults` row, so
+    they are in the answer (`data.proposals[].gaps`/`defaults` and `notes`, each note led by the proposal ID). The stored record satisfies L42
+    by `catalogue: null`.
+46. **Finding the item.** One trailing `.` is stripped from a piece (not all of them). The field used is the subject if it holds any
+    item of the snapshot, else the change: two items in the subject is "a person must choose" even when the change names just one.
+47. **`--item` is read exactly.** It must be plain ID characters (the set above, at most 100), not one-line-read: a hidden or look-alike
+    character gives exit 2 `bad-input` and never matches the ID it imitates. It applies to every row of the lesson; a row whose library has
+    a snapshot that lacks it is exit 2 with the nearest IDs of that snapshot, and nothing is written. Without a snapshot for a row's library
+    it is kept as that row's `affected_id`, unchecked, with the defaults row.
+48. **The key includes whether it was checked** (library folded, `affected_id`, `affected_checked`). If a live proposal has the same library
+    and item text but the other checked flag, nothing is stored (exit 1): a checked and an unchecked proposal never merge, and one key may
+    not be live twice (L43).
+49. **The union.** A matching live proposal is replaced, not edited: the new record's `change` is the old and new changes, each distinct
+    one once, joined by `; ` (cut at 1000 with a counted cut); `lesson_ids` the union in number order; `severity` the higher and `priority` the
+    more urgent of the two; the new `--verification-*` wins, else the old verification is carried over and a note says so. A decision on the
+    replaced proposal counts for nothing, and the answer says so. The same lesson and the same words again store nothing (`unchanged`).
+50. **`--replaces`.** It must name a stored proposal that is not already replaced (exit 1) and exists (else exit 2); it can only be used
+    where the lesson makes one proposal. If the named proposal has the key, it is the union above; if its key differs, the new proposal lists
+    only this lesson. If another live proposal already has the new key, nothing is stored (exit 1).
+51. **Severity, priority and the subject.** `propose` has no `--severity`/`--priority`: the proposal takes the lesson's. A lesson with a blank
+    subject keys its unchecked proposal on its own lower-case ID, so such lessons never merge. A lesson with no `source_proposals` makes no
+    proposal (exit 0, a note). A lesson that a live proposal of another key also lists is told so, with the `--replaces` to use.
+52. **A snapshot problem is exit 3 even when the proposal is stored** (the proposal is then unchecked, and the note names the file).
+53. **Staleness on a read.** `get` gains `staleness` `fresh`, `stale`, `not-known`, `not-applicable`; stale gives the 4.4/4.6 notes and exit 3.
+    An item missing from a snapshot that was cut or had items left out is `not-known`, not gone. `list` adds one note when checked proposals
+    have no snapshot (staleness not known, none shown fresh) and a note per stale one; `gaps` adds a row `proposal-stale` for each live stale
+    proposal. The MCP tools take no snapshot, so they always say not known.
+54. **`propose` without `--data`** reads the shipped examples, writes nothing, and says the IDs are those it would take.
