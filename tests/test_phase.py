@@ -84,7 +84,8 @@ class Leads(Case):
         data, text, _ = make(self.paths)
         lead = lead_of(data, "plans PLN-0007")
         self.assertEqual(lead["detail"].split(" ")[0], "addressed_to:plans")
-        self.assertEqual(lead["shown"], [{"label": "For", "text": "plans"}])      # `shown` is what LEARN says; the rest is beside
+        self.assertEqual(lead["for"], "plans")                       # revision 4: the module addressed is the item key `for`; the rest is beside
+        self.assertNotIn("shown", lead)
         ledger_hash = next(r["sha256"] for r in data["built_from"] if r["name"] == "ledger-1.toml")
         scored = next(r for r in lead["beside"] if r["label"] == "Scored")
         reason = next(r for r in lead["beside"] if r["label"] == "Reason")
@@ -327,6 +328,7 @@ class HandOn(Case):
         data, _, _ = make(self.paths)
         for item in items_of(data, "lead") + items_of(data, "proposal"):
             self.assertRegex(item["detail"], r"^addressed_to:[a-z][a-z0-9]+ ")
+            self.assertEqual(item["for"], item["detail"].split(" ")[0][len("addressed_to:"):])
 
     def test_the_command_for_prints_the_view_and_refuses_what_it_cannot(self):
         args = ["phase", *map(str, self.paths), "--made-at", TIME, "--for", "plans", "--json"]
@@ -440,7 +442,7 @@ class Inputs(Case):
         self.assertEqual(len(items_of(data, "lead")), 3)
         self.assertIn("GAP-no-ledger", {g["id"] for g in data["gaps"]})
         first = items_of(data, "lead")[0]
-        self.assertEqual(first["shown"], [{"label": "For", "text": "plans"}])
+        self.assertEqual(first["for"], "plans")
         self.assertEqual([r["label"] for r in first["beside"]], ["Issue"])
 
     def test_issues_that_name_no_item_make_one_lead_for_the_module_and_a_gap(self):

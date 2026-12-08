@@ -38,7 +38,8 @@ class Beside(Case):
             for row in lead["beside"]:
                 self.assertIn(row["input"], held)
                 self.assertTrue(row["text"].strip())
-            self.assertEqual(lead["shown"], [{"label": "For", "text": lead["detail"].split(" ")[0][len("addressed_to:"):]}])
+            self.assertNotIn("shown", lead)                                   # revision 4: the module addressed is the item key `for`, not a label
+            self.assertEqual(lead["for"], lead["detail"].split(" ")[0][len("addressed_to:"):])
         scored = [r for r in lead_of(data, "plans PLN-0004")["beside"] if r["label"] == "Scored"]
         self.assertTrue(all(held[r["input"]] == "ledger-1.toml" for r in scored))
         issue = next(r for r in lead_of(data, "plans PLN-0004")["beside"] if r["label"] == "Issue")
@@ -212,7 +213,7 @@ class Short(unittest.TestCase):
             for item in data["items"]:
                 for row in [*item.get("shown", []), *item.get("beside", [])]:
                     self.assertNotIn("\n", row["text"])
-            self.assertEqual({r["label"] for i in data["items"] for r in i.get("shown", [])}, {"For"})
+            self.assertEqual({r["label"] for i in data["items"] for r in i.get("shown", [])}, set())
 
     def test_describe_keeps_the_full_list_of_readers(self):
         self.assertEqual(describe.build()["phase"]["view"]["values"], sorted(REGISTRY.modules))
