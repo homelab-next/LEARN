@@ -15,7 +15,8 @@ dependencies = []
 learn = "learnlib.cli:main"
 
 [tool.setuptools]
-packages = ["learnlib"]
+packages = ["learnlib", "learnlib.spine"]
 
 [tool.setuptools.package-data]
 learnlib = ["data/**/*"]
+"learnlib.spine" = ["data/*"]
