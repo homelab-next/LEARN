@@ -139,3 +139,72 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     reference) or clusters were cut from the answer (200 rows); 1 for two files with one ID (lesson or analysis) or an analysis
     too large for one record (1 MiB); 2 for a bad `--by` or date. The stored record always holds every cluster and every lesson ID;
     only the answer is cut.
+
+### Stage B, task 12: the checker
+
+The checker (`learnlib/lint.py`) was written from the design alone and imports the standard library only
+(`tests/test_lint_independent.py` holds that by AST). `python3 -m learnlib.lint --data DIR [--catalogue FILE]... [--json]`;
+exit 0 clean, 1 a problem, 3 only notes, 2 the folder cannot be read. `check_folder(path, catalogues=()) -> (problems, notes)`,
+`derive_states(folder)`, `derive_standings(folder)` and `check_answer(document, folder, catalogues=()) -> problems`.
+
+**Checker: invariants and how each is checked**
+
+| L | How | Where / why |
+|---|---|---|
+| L01 to L04 | records | id shape `PREFIX-\d{4,}`, equal to the file name, schema of its folder; two files with one id is "duplicate id: ... appears in two files". The id of a cluster is free text (notes 6): only the analysis id is checked; a `cluster_id` other than `<analysis id>-NN` is a note |
+| L05, L40 | records | `content_hash` recomputed over the source fields as notes 32 lists them (the design names no field list); a decision's `proposal_sha256` over the proposal's canonical JSON, or over its defined keys only (notes 2); a catalogue's own hashes cannot be recomputed (contract 9), only compared |
+| L06 | records | two lessons with one `content_hash` |
+| L07 | records | `state`, `trust_status`, `stale` as a key at any depth of any record |
+| L08 | answer | a `state` shown beside an id equals `derive_states` |
+| L09 | records and answer | stale decision is a note; shown, it needs a note that says "stale" |
+| L10 | answer | `accepted-stated`/`rejected-stated` or a decision shown needs "stated" in the notes; bare `accepted`/`rejected` as a state is a problem |
+| L11 | records | an `accept` of a proposal whose verification is null; an accept with `verification_seen` false is a note. The refusal itself (exit 1) is a command's: not checkable here |
+| L12 | records | `by` non-empty, `date` a real date, reject needs a reason, accept holds null; the arguments being required is a command's |
+| L13 | records and answer | no trust field is stored; a trust word shown that is `reviewed` or `tested` is a problem |
+| L14 | records | `suggested` is a boolean; true is a note (stages A and B never store it). "Never replaces the deterministic one" is not checkable: no record says which grouping was shown |
+| L15, L16 | not checkable | what a command does with input files; no stored record shows it |
+| L17 | records | gap notes at most 20, every text at most 1000 characters, one line |
+| L18 | records | text is one folded line: control or format characters are L35, other un-folded text (spaces, not NFKC) is a note |
+| L19 | answer | a placeholder `[withheld: C]` names a class of 7.3 and the notes say withheld. The screen itself is not checkable from a stored record (it is withheld at display, stored text is clean) |
+| L20 | answer | no "Traceback (most recent call last)" in an answer. Standard output as a whole is a harness's |
+| L21 | not checkable by one document | needs two runs and a byte comparison; the checker only checks the parts it can see (L22, L36, no float) |
+| L22 | records and answer | dates `YYYY-MM-DD` and real; a clock time in an answer is L36 |
+| L23 | not checkable | whether `describe` read a folder is a command's behaviour |
+| L24, L25 | not checkable | the MCP tool list and the overlay are not in a data folder |
+| L26 | records (with a snapshot) | a stale proposal is a note, never a problem; "served, not refused" is a command's |
+| L27 | not checkable | an exit code, not in a document |
+| L28 | answer | the eight envelope keys and their types, `data` with ok true, `error` with ok false |
+| L29 | answer | ok false carries `error.code` among the contract's codes. That an unknown id exits 2 is a command's |
+| L30, L38 | answer | `cut: true` needs `data.more` a whole number of at least 1; `more` above 0 or a "cut:" note with `cut: false` is a problem |
+| L31 | not checkable by this checker | a source scan of the other modules, which this checker may not read (independence); a test of the library's owner can do it |
+| L32 | records | defaults rows of exact wording and equal to the stored severity or priority; gap notes of the wordings of 2.2 and notes 33; expected notes (no plan, no cites, no proposal, unknown kind or library, defaults row for an unknown library) are notes since a cut can drop them; a default that was used but not listed is not checkable (a given `--severity medium` looks the same) |
+| L33 | records | every `lesson_ids` entry of a proposal and of an analysis cluster is a stored lesson; cluster count, order, key and one cluster per lesson |
+| L34 | records | every decision names a stored proposal |
+| L35 | records and answer | no Cc, Cf or Cs character in any stored text or shown text |
+| L36 | answer | no absolute path (also the folder's own), clock time, user or host name |
+| L37 | records | `replaces` names a stored proposal, not itself, no cycle. "Written once" (no edit) is not checkable from one state of a folder |
+| L39 | records | as L01 to L04, across all kinds |
+| L41 | records | checked needs a catalogue object, `item_sha256`, `target_hash` equal to it, the target library; with a snapshot the item is in it and its hash is the snapshot's |
+| L42 | records | unchecked has null `item_sha256` and `target_hash`; a catalogue object then needs a `defaults` or `gap_notes` row that says why |
+| L43 | records | an unchecked `affected_id` is the folded lower-case subject of every lesson it lists; each lesson has a row for the library; no two live proposals share (library, affected_id) |
+| L44 | answer | a checked proposal shown without a catalogue needs a note "not known" and no `stale: false` |
+
+**Design points the checker met** (the cautious reading is built):
+
+- 5.1 says a superseded proposal "gives its lessons no state": a lesson in only superseded proposals falls through to `analysed` or `open`.
+- 5.1 "the later date wins": among decisions that are valid (hash equal); a stale one never wins. A decision that names a superseded proposal has standing `superseded`.
+- L41 says `affected_id` is an item of the supplied snapshot; 4.4 says an item gone from a LATER snapshot is stale (a note). Both held: it is a problem when the snapshot is the one the proposal names (equal `content_sha256`), a note when it is another.
+- 4.6 says `defaults` and gap-note rows are added to a proposal, but 1.4 gives a proposal no such field. They are accepted as optional lists, in the wordings of 4.6; L42 is met by `catalogue: null` or by such a row.
+- 7.1 keeps a tab, L35 forbids it: L35 wins (a tab in a stored text is a problem), as in point 5.
+- L03 speaks of a cluster's id; 1.3 gives the record the `ANC` id and a cluster a free `cluster_id`.
+- 3.4 orders clusters "by key alphabetically"; a root-cause key is compared as the triple (kind, library, subject). `root_cause_text` has a meaning for root-cause only (3.1).
+- 11.1 says L01 to L40; the table of invariants goes to L44. All 44 are listed above.
+- The design says an unknown `phase` is "read as other"; a stored phase that is not a known one is a note.
+- 4.2 says `change` comes from the source row; a proposal whose `change` is none of its lessons' rows for the library is a note (a replacement may be edited).
+- 2.2 "stale plan" note: never checkable (no plan to compare with).
+
+**The shipped examples do not lint clean** (`tests/test_lint.py`, `Examples`, pins each; the design is judged right in each):
+
+1. All seven lessons: `content_hash` does not recompute from the source fields (L05). Judged: the example hashes are not the design's hash; fix the example generator.
+2. `PRP-0002`, `0003`, `0004`, `0005`: an unchecked `affected_id` is a shortened phrase ("check for stale accounts"), not "the one-line folded lower-case subject" (1.4, 4.1, L43).
+3. Notes only: the kinds (`missed-detection`...) are not known kinds and carry no gap note (2.2); phases `respond` is not a known phase; `PRP-0001` and `PRP-0006` name items that neither the subject nor the change of their lesson names (a person's `--item` would explain it); `DEC-0005` is stale against `PRP-0006` (looks deliberate); the lessons carry no `proposes no change` note where `source_proposals` is empty in `LRN-0002`.
