@@ -1,0 +1,30 @@
+title = "Two people decide one proposal: the later date counts, whatever was written last"
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--date", "2026-02-02", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[[step]]
+run = ["accept", "PRP-0001", "--by", "R. Reviewer", "--date", "2026-02-10", "--verification-seen"]
+exit = 0
+
+[[step]]
+run = ["reject", "PRP-0001", "--by", "C. Reviewer", "--date", "2026-02-05", "--reason", "Not yet."]
+exit = 0
+
+[[step]]
+run = ["reject", "PRP-0001", "--by", "D. Reviewer", "--date", "2026-02-20", "--reason", "The tool is used at one site."]
+exit = 0
+
+[expect.states]
+LRN-0001 = "rejected-stated"
+PRP-0001 = "rejected-stated"
+
+[expect.standing]
+DEC-0001 = "outweighed"
+DEC-0002 = "outweighed"
+DEC-0003 = "counts"

@@ -1,0 +1,15 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "assess"
+kind = "missing-evidence"
+subject = "Stale accounts check has no evidence"
+plan_sha256 = "e732e5f7ef5217f9c157739dffac828db8c17a13a61a01e7f94100e9127fd589"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "Nobody could say what proof the check needs."
+
+[[proposal]]
+library = "assess"
+change = "Name the expected evidence."

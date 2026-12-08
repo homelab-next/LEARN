@@ -1,0 +1,15 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "moonbase"
+kind = "airlock-defect"
+phase = "orbit"
+subject = "Airlock checklist skips a seal"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The seal check was left off the list."
+
+[[proposal]]
+library = "moonbase"
+change = "Add the seal check."

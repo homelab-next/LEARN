@@ -1,0 +1,24 @@
+title = "Accept is refused without a verification; reject is not"
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["accept", "PRP-0001", "--by", "R. Reviewer", "--date", "2026-02-03", "--verification-seen"]
+exit = 1
+
+[[step]]
+run = ["reject", "PRP-0001", "--by", "R. Reviewer", "--date", "2026-02-04", "--reason", "No way to see it worked."]
+exit = 0
+
+[expect.states]
+LRN-0001 = "rejected-stated"
+PRP-0001 = "rejected-stated"
+
+[expect.standing]
+DEC-0001 = "counts"

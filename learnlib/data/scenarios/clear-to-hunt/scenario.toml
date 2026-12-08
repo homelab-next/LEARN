@@ -1,0 +1,24 @@
+title = "A CLEAR improvement record becomes a checked proposal for HUNT and is accepted (stated)"
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["analyse", "--by", "root-cause", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--catalogue", "@cat/hunt.json", "--date", "2026-02-03", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[[step]]
+run = ["accept", "PRP-0001", "--by", "R. Reviewer", "--date", "2026-02-04", "--verification-seen"]
+exit = 0
+
+[expect.states]
+LRN-0001 = "accepted-stated"
+PRP-0001 = "accepted-stated"
+
+[expect.standing]
+DEC-0001 = "counts"

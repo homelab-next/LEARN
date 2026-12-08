@@ -1,0 +1,25 @@
+title = "A decision on a proposal that is replaced counts for nothing"
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--date", "2026-02-02", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[[step]]
+run = ["accept", "PRP-0001", "--by", "R. Reviewer", "--date", "2026-02-03", "--verification-seen"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--replaces", "PRP-0001", "--date", "2026-02-04", "--verification-observable", "the isolation step read by two people", "--verification-expected", "both name the same action"]
+exit = 0
+
+[expect.states]
+LRN-0001 = "proposed"
+PRP-0001 = "superseded"
+PRP-0002 = "proposed"
+
+[expect.standing]
+DEC-0001 = "superseded"

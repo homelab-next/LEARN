@@ -1,0 +1,19 @@
+title = "Two lessons that name one checked item fall under one proposal that replaces the first"
+
+[[step]]
+run = ["intake", "@in/a.toml", "@in/b.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--catalogue", "@cat/hunt.json", "--date", "2026-02-02", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0002", "--catalogue", "@cat/hunt.json", "--date", "2026-02-03"]
+exit = 0
+
+[expect.states]
+LRN-0001 = "proposed"
+LRN-0002 = "proposed"
+PRP-0001 = "superseded"
+PRP-0002 = "proposed"

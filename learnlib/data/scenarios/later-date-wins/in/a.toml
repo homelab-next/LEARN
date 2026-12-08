@@ -1,0 +1,16 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "hunt"
+kind = "plan-defect"
+phase = "hunt"
+subject = "Plan lists a tool nobody has"
+plan_sha256 = "ddb3ab66e8cb390a6d87b39d85ff0315ba1afaf90694b89de56c320c9a4cc230"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The tool is not installed anywhere."
+
+[[proposal]]
+library = "hunt"
+change = "Drop the tool from the plan."

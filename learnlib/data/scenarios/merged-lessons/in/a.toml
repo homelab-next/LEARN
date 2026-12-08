@@ -1,0 +1,16 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "assess"
+kind = "plan-defect"
+phase = "assess"
+subject = "T1055 plan is silent on injected threads"
+plan_sha256 = "60ab3aca92cf9dcf56d7ac8673bd82e9dbc1e848b7ce8df164ffc9894b9a1437"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The plan for T1055 never says what a thread shows."
+
+[[proposal]]
+library = "hunt"
+change = "Say what an injected thread shows in T1055."

@@ -1,0 +1,16 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "clear"
+kind = "detection-gap"
+phase = "clear"
+subject = "Credential theft was not rehearsed"
+plan_sha256 = "c086a795f0df36ddd003a37f1e2b3c5206dce6c650e37e965768a414f3e98dbe"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The drill never covered T1003.001, so the gap showed in a real case."
+
+[[proposal]]
+library = "hunt"
+change = "Add a step for T1003.001 that looks at what the process does."

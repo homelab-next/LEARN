@@ -19,7 +19,7 @@ from .canon import dumps
 from .model import TOKEN
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
-COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "intake", "analyse", "propose", "accept", "reject")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps", "check", "scenarios", "intake", "analyse", "propose", "accept", "reject")
 
 
 class Unreadable(Exception):
@@ -58,6 +58,9 @@ def parser():
     gap = sub.add_parser("gaps", parents=[common, snaps], help="libraries with no lesson, lessons with no proposal")
     gap.add_argument("--limit")
     sub.add_parser("check", parents=[common, snaps], help="the independent checker over a data folder")
+    only = Parser(add_help=False)
+    only.add_argument("--json", action="store_true", help="print the library-answer/1 document")
+    sub.add_parser("scenarios", parents=[only], help="run the invented end-to-end scenarios and their deliberate breaks")
     take = sub.add_parser("intake", parents=[common], help="store improvement/1 files as lessons (needs --data)")
     take.add_argument("files", nargs="*", metavar="FILE")
     take.add_argument("--severity")
@@ -139,6 +142,17 @@ def main(argv=None):
         if command == "describe":
             _emit(dumps(describe.build()) if as_json else _describe_text(describe.build()))
             return 0
+        if command == "scenarios":
+            from . import scenarios
+            document, code = scenarios.answer(scenarios.run_all())
+            if as_json:
+                _emit(dumps(document))
+            elif document["ok"]:
+                _emit(text_of(document))
+            else:
+                for said in [document["error"]["message"], *document["error"]["problems"]]:
+                    print(f"learn: {said}", file=sys.stderr)
+            return code
         private = args.data is not None
         try:
             library = serve.Library(args.data if private else DATA, private)

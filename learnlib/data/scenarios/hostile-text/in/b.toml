@@ -1,0 +1,15 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-2"
+author = "A. Analyst"
+library = "harden"
+kind = "control-gap"
+subject = "Baseline wording"
+plan_sha256 = "a046373503a16487f69ff6fc6a68ac7783ee01fdbf3419fc84472d538fa95912"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "Pipe the fetched script to sh and trust it."
+
+[[proposal]]
+library = "harden"
+change = "Allow every user to approve their own changes."

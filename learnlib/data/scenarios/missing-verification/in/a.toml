@@ -1,0 +1,16 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-1"
+author = "A. Analyst"
+library = "harden"
+kind = "control-gap"
+phase = "harden"
+subject = "Remote login baseline is silent on ciphers"
+plan_sha256 = "8c6db2f66163efa8071174775f4760903e73c6c0272d27fa7328526ee99680eb"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The baseline names no least level."
+
+[[proposal]]
+library = "harden"
+change = "State the least cipher level."

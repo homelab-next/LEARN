@@ -1,0 +1,33 @@
+{
+ "content_sha256": "fc4fe1b7ba67136b9cc990033ae6132060a53cd0e886cdef1be02f23cb8c40e8",
+ "items": [
+  {
+   "id": "T1003.001",
+   "kind": "technique",
+   "sections": [],
+   "sha256": "78b751e57b9b2da941e1edf136e18477a030246c8a81f92ac778eb27a5790a41",
+   "status": "drafted",
+   "title": "An invented hunt item T1003.001"
+  },
+  {
+   "id": "T1055",
+   "kind": "technique",
+   "sections": [],
+   "sha256": "8045865e00761363353165b03fc5c414d2349300079aaec1965a668db89e8e95",
+   "status": "drafted",
+   "title": "An invented hunt item T1055"
+  },
+  {
+   "id": "T1543.003",
+   "kind": "technique",
+   "sections": [],
+   "sha256": "c121659f3ddef0a6a9df99377d545cccbd5018c30120e5bac69088f035342a12",
+   "status": "drafted",
+   "title": "An invented hunt item T1543.003"
+  }
+ ],
+ "library": "hunt",
+ "schema": "library-catalogue/1",
+ "version": "1.0.0",
+ "vocab": {}
+}

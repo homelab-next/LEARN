@@ -1,0 +1,21 @@
+title = "The same content twice, in two files and in a second call, is stored once"
+
+[[step]]
+run = ["intake", "@in/a.toml", "@in/b.toml", "--date", "2026-02-01"]
+exit = 0
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-05"]
+exit = 0
+
+[[step]]
+run = ["analyse", "--by", "phase", "--date", "2026-02-06"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--date", "2026-02-07", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[expect.states]
+LRN-0001 = "proposed"
+PRP-0001 = "proposed"

@@ -1,0 +1,17 @@
+title = "A library, kind and phase the library does not know are kept with stated defaults"
+
+[[step]]
+run = ["intake", "@in/a.toml", "--date", "2026-02-01", "--severity", "high"]
+exit = 0
+
+[[step]]
+run = ["analyse", "--date", "2026-02-02"]
+exit = 0
+
+[[step]]
+run = ["propose", "LRN-0001", "--date", "2026-02-03", "--verification-observable", "the step in the plan", "--verification-expected", "a person reads one action"]
+exit = 0
+
+[expect.states]
+LRN-0001 = "proposed"
+PRP-0001 = "proposed"

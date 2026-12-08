@@ -1,0 +1,16 @@
+# An invented improvement/1 record for a scenario.
+schema = "improvement/1"
+id = "S-2"
+author = "A. Analyst"
+library = "clear"
+kind = "plan-defect"
+phase = "clear"
+subject = "T1055 plan lists no benign case"
+plan_sha256 = "f3cb194462deb2e6e5b67e60942e4940ba464eba1165fd0e41a9904675137452"
+steps = ["The plan was followed."]
+ledger = [1]
+lessons = "The plan for T1055 had no benign case listed."
+
+[[proposal]]
+library = "hunt"
+change = "List the benign cases for T1055."
