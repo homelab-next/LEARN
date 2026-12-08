@@ -9,8 +9,7 @@ only. Package `learnlib`, command `learn`, token `learn`.
 
 **Status: stage A of the plan (`docs/plan.md`), without the MCP server.** What is built: the stored records of four kinds
 and their computed state, and the commands that read them by ID. What is not built yet: intake of `improvement/1` files,
-analysis, proposals, `accept` and `reject`, the danger screen (the hook `learnlib.text.screen` is the identity, so nothing is
-withheld yet), the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
+analysis, proposals, `accept` and `reject`, the private overlay (`--context` is accepted and ignored, with a note), the independent checker, and the
 read-only MCP server (`tests/test_mcp.py` is written and skipped until `learnlib/mcp.py` exists). Real lessons live in your
 own data folder, never in this repository, which ships invented examples.
 
@@ -55,7 +54,12 @@ A lesson with several proposals takes the weakest of their states. A decision wr
 proposal is stale and counts for nothing. Trust words are `skeleton`, `drafted`, `reviewed`, `tested`; nothing a file says
 can make a record more than `drafted`.
 
-Text from a record is read as one printable line, at most 1000 characters, before it is shown; a cut is noted.
+Text from a record is read as one printable line, at most 1000 characters, before it is shown; a cut is noted. It then goes
+through the danger screen (`learnlib/danger.py`, design 7.3): a text that plainly is a trap (a fetch that is run, an opaque
+string, words addressed to a model, a defence turned off, access given, a wipe, the shape of a command line) is shown as
+`[withheld: <class>]` and the note names the field and the class. The screen is for text from outside only: the library's own
+vocabulary (family tokens, schema and state words, its fixed wordings, a sha256) is never withheld. It is no judge of meaning:
+what it passes is still data that a person reads.
 
 ## Documents
 

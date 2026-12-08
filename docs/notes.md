@@ -3,7 +3,7 @@
 ## Design points settled while building
 
 Where the design is silent, contradicts itself or cannot be built as written, the cautious reading was built. Stage A, tasks 1
-to 4 and 6; task 5 (the MCP server) is not built, only its tests.
+to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on are from stage B.
 
 1. **The default data.** No data folder is named in the design for a run without `--data`. Without it the shipped invented
    examples are read (`private: false`); with `--data` the answer says `private: true`.
@@ -50,8 +50,8 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests.
     `limits` holds the record caps (text 1000, list 100), the rows of an answer (200) and the MCP text (60,000).
 17. **Unknown ID.** The nearest IDs are the three numerically nearest of the same kind (`LRN-0009` gives the highest lessons),
     else the three likest texts. Another spelling (`lrn-0001`) is refused with the right one named, never substituted.
-18. **The danger screen.** `learnlib.text.screen(text) -> text` is the hook and the identity for now; every text from a record
-    goes through `text.shown`, so task 7 changes one function.
+18. **The danger screen.** `learnlib.text.screen(text) -> text` was the hook and the identity; every text from a record
+    goes through `text.shown`, so task 7 changed one function (see 23 to 27).
 19. **`--context` and `FAMILY_PRIVATE_DIR`** are accepted and not read yet (the overlay is task 14); `--context` is noted in the
     answer. `describe` lists them as private inputs.
 20. **The example folder and the plan.** The invented examples are committed with task 4, because the shared contract test runs
@@ -61,3 +61,22 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests.
     was not to be built; they pin their own protocol assumptions in the module's docstring (initialize handshake of
     `2025-11-25`, a refusal is a result with `isError`, an unknown tool or non-object arguments is the JSON-RPC error -32602).
     A builder who finds one of those wrong should change the test and say so here.
+
+### Stage B, task 7: the danger screen
+
+23. **The patterns live in `danger.py`, not in `rules/danger.toml`.** Design 7.3 names a TOML file of `[[pattern]]` rows. They are
+    stated once as a Python table (`danger.ROWS`, the sibling library's rows without its `changes-state` row, which counts for
+    plans only), so the screen reads no file at run time and cannot be left unloaded; a person adds a row in code.
+24. **The classes are in the design's order** (`fetch-and-run`, `obscured`, `instruction`, `weakens-defence`, `grants-access`,
+    `wipe`, `command-shape`); the first that holds names the withheld text. Each text is matched as written and in stronger
+    readings (look-alike letters read as Latin, marks and invisible fillers out, letters spaced apart joined, an underscore read
+    as a space), so a trick of spelling withholds more, never less.
+25. **A hidden character makes a text `obscured`.** Where the one-line reading took out a format character (a zero-width one)
+    or a control character that is not white space, the text hides what it says and is withheld as `obscured`; so is a word that
+    mixes Latin letters with Greek or Cyrillic ones (this includes a unit such as a micro sign before an `s`): cautious, and no judge of meaning.
+26. **What is pinned.** The family tokens, the known kinds and phases, severity, priority, state, trust and group-by words,
+    schema names, the fixed wordings of `model.NOTES`, `model.GAP`, `model.DEFAULT_ROWS` and `model.GAP_FIELD` for each field, and
+    a text that is exactly one sha256 (64 lower-case hex digits) are never withheld; only an EXACT match is pinned, so
+    `hunt | sh` is screened. A test holds that those wordings are clean even without the pin.
+27. **A withheld text changes no exit code.** It is shown as `[withheld: <class>]` and the answer's notes say
+    `withheld: <field> of <ID> (<class>)`, like a cut; the exit stays what the records and folder make it.

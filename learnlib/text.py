@@ -1,13 +1,15 @@
 """Text from anywhere is held to one printable line, with a limit, before anything else is done with it (design 7.1, 7.2).
 
-`screen` is the hook of the danger screen (design 7.3, task 7): it is the identity until that task is built, so nothing is
-withheld yet. Every text that comes from a record goes through `shown`, so the screen has one place to be put.
+Every text that comes from a record goes through `shown`, which ends in the danger screen (design 7.3, `learnlib.danger`): a
+text that plainly is a trap is shown as `[withheld: <class>]`. The screen is for untrusted text only; the vocabulary the
+library ships is pinned there and never withheld.
 """
 
 import hashlib
 import re
 import unicodedata
 
+from . import danger
 from .model import TEXT_CAP
 
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
@@ -44,15 +46,30 @@ def fold(value):
     return one_line(value, cap=10 ** 9)[0].casefold()
 
 
-def screen(line):
-    """The danger screen of design 7.3: the hook. Task 7 puts the classes here; until then it is the identity."""
-    return line
+def hides(value):
+    """Whether the one-line reading takes something out of a text that is not white space: a format character (a zero-width
+    one, say) or a control character. Such a text hides what it says."""
+    if not isinstance(value, str):
+        return False
+    return any(unicodedata.category(c) == "Cf" or (unicodedata.category(c) in ("Cc", "Cs") and not c.isspace())
+               for c in unicodedata.normalize("NFKC", value))
+
+
+def screen(line, hidden=False):
+    """The danger screen of design 7.3 on one line: the line, or `[withheld: <class>]`."""
+    return danger.withheld(line, hidden)[0]
+
+
+def shown_class(value, cap=TEXT_CAP):
+    """(the text as it may be shown, whether it was cut, the class that withheld it or None): one line, cut, then screened."""
+    line, cut = one_line(value, cap)
+    out, cls = danger.withheld(line, hides(value))
+    return out, cut, cls
 
 
 def shown(value, cap=TEXT_CAP):
     """(the text as it may be shown, whether it was cut): one line, cut, then screened."""
-    line, cut = one_line(value, cap)
-    return screen(line), cut
+    return shown_class(value, cap)[:2]
 
 
 def safe_id(value):

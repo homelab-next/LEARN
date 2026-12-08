@@ -30,9 +30,11 @@ class Shown:
             self.notes.append(said)
 
     def line(self, value, label, cap=TEXT_CAP):
-        line, cut = text.shown(value, cap)
+        line, cut, withheld = text.shown_class(value, cap)
         if cut:
             self.note(f"cut: {label} is longer than {cap} characters")
+        if withheld:
+            self.note(f"withheld: {label} ({withheld})")
         return line
 
     def lines(self, values, label, cap=TEXT_CAP):
