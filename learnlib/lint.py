@@ -24,6 +24,7 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import unicodedata
 
 # ---- the design's words, stated again -------------------------------------------------------------------------------
@@ -683,12 +684,17 @@ def _check_proposals(fold, rep, snaps):
             else:
                 lessons.append((lid, lesson))
         lib = rec.get("library")
+        every_row = []
+        for lid, lesson in lessons:
+            rows = lesson.get("source_proposals") if _rows(lesson.get("source_proposals")) else []
+            every_row += [r["change"] for r in rows if tok(r["library"]) == tok(lib)]
         for lid, lesson in lessons:
             rows = lesson.get("source_proposals") if _rows(lesson.get("source_proposals")) else []
             mine = [r for r in rows if tok(r["library"]) == tok(lib)]
             if not mine:
                 rep.hard("L43", file, f"{lid} has no proposal row for library {lib}")
-            elif _isstr(rec.get("change")) and rec["change"] not in [r["change"] for r in mine]:
+            elif _isstr(rec.get("change")) and rec["change"] not in [r["change"] for r in mine] \
+                    and not _is_union(rec["change"], every_row):
                 rep.soft(file, f"change is not the text of a row of {lid} (design 4.2)")
         if _isstr(lib) and tok(lib) not in LIBRARIES:
             defaults = rec.get("defaults") if _liststr(rec.get("defaults"), 10 ** 6) else []
@@ -717,6 +723,26 @@ def _check_proposals(fold, rep, snaps):
                 break
             seen.add(nxt)
             cur = nxt
+
+
+def _is_union(change, rows):
+    """Design 4.2: a proposal that several lessons drove has the changes of their rows, each distinct one once, joined by `; `
+    and cut at the cap. True when `change` can be made so of `rows` (in any order)."""
+    rows = [r for r in dict.fromkeys(rows) if r]
+
+    def can(rest, used):
+        if rest == "":
+            return True
+        for i, r in enumerate(rows):
+            if i in used:
+                continue
+            if rest == r or (len(change) >= TEXT_CAP and r.startswith(rest)):
+                return True
+            if rest.startswith(r + "; ") and can(rest[len(r) + 2:], used | {i}):
+                return True
+        return False
+
+    return bool(rows) and can(change, frozenset())
 
 
 def _proposal_item(fold, rep, file, rec, lessons, snaps):
@@ -762,7 +788,10 @@ def _proposal_item(fold, rep, file, rec, lessons, snaps):
             named = (_isstr(aid) and bool(re.fullmatch(r"[A-Za-z0-9._:@-]{1,100}", aid)) and
                      any(isinstance(r, str) and r.startswith("affected item: not checked (no catalogue for")
                          for r in (rec.get("defaults") if isinstance(rec.get("defaults"), list) else [])))
-            if _isstr(subject) and _isstr(aid) and tok(subject) != aid and not named:
+            expected = tok(subject) if _isstr(subject) else None
+            if expected == "":
+                expected = lid.lower()      # a lesson with no subject is its own key, so such lessons never merge
+            if expected is not None and _isstr(aid) and expected != aid and not named:
                 rep.hard("L43", file, f"unchecked affected_id is not the folded subject of {lid}: the key differs")
         for k, pattern in (("defaults", r"(affected item: not checked \(no catalogue for [a-z0-9]+\)"
                                         r"|library: unknown-library \(default\))\Z"),
@@ -817,8 +846,6 @@ def check_folder(path, catalogues=(), extra=None):
 
 # ---- the checks over an answer --------------------------------------------------------------------------------------
 
-_PATHISH = re.compile(r"(?<![\w.:/-])(?:/(?:home|tmp|usr|var|etc|root|mnt|opt|dev|proc|srv|Users|run)\b[^\s]*"
-                      r"|~/[^\s]*|[A-Za-z]:\\[^\s]*)")
 _CLOCK = re.compile(r"\b\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|\b\d{1,2}:\d{2}:\d{2}\b")
 _ERROR_CODES = ("unknown-id", "unknown-section", "unknown-platform", "bad-input", "unknown-argument", "rejected",
                 "incomplete", "not-built", "too-large", "rate-limited", "internal")
@@ -936,13 +963,16 @@ def check_answer(document, folder, catalogues=()):
         names = {x for x in (getpass.getuser(), socket.gethostname()) if len(x) >= 4}
     except (OSError, KeyError, ImportError):
         pass
-    where = [os.path.abspath(folder), str(folder)]
+    # L36 is about the machine: the data folder and where it is, the working folder, the home and temporary folders. A text a
+    # record holds (an author's word "/etc/hosts") is data that the danger screen reads, not a path the library leaked.
+    where = [os.path.abspath(folder), str(folder), os.path.dirname(os.path.abspath(folder)), os.getcwd(),
+             os.path.expanduser("~"), tempfile.gettempdir()]
     for t in texts:
         if _hidden(t.replace("\n", " ").replace("\t", " ")):
             add("L35 a text holds a control or format character")
         if "Traceback (most recent call last)" in t:
             add("L20 a traceback is in the answer")
-        if _PATHISH.search(t) or any(len(w) > 1 and w in t for w in where):
+        if any(len(w) > 1 and w in t for w in where):
             add("L36 a text names a path")
         if _CLOCK.search(t):
             add("L36 a text names a clock time")

@@ -33,3 +33,28 @@ Date: 2026-12-07. These override the outline where they differ. The design (docs
   with the reason stated. A person may name the item with `--item`.
 - Records are written once; a changed proposal is a new proposal that names the one it replaces.
 - Build order in the family: LEARN, then ASQ, then GOALS, then LOADOUT.
+
+## Rulings of the reconciliation (Stage B, tasks 13 and 14)
+
+Made 2026-12-07 when the library, the independent checker, the example data and the design were set side by side. The design is
+amended where these say so; docs/notes.md lists who was wrong in each (R1 to R21).
+
+- `content_hash` is the SHA-256 of the canonical JSON of the thirteen source fields listed in design 2.3.
+- A lesson that only superseded proposals list is `analysed` (an analysis lists it) or `open`.
+- An item missing from the snapshot a proposal names is a problem (L41); from a later snapshot it is stale, a note.
+- A proposal stores `gap_notes` and `defaults` (the rows of design 4.6); a proposal without them is read with empty lists. This
+  replaces notes 45.
+- A stored text holds no tab: tab and line break are white space folded to one space (L35 wins over 7.1).
+- A cluster's `cluster_id` is `<analysis ID>-NN`; only the analysis has an `ANC` ID. The checker runs L01 to L44.
+- `root_cause_text` is the kind of the key as grouped for root-cause and empty for the other groupings.
+- The `change` of a proposal that unites lessons is their distinct changes joined by `; ` and cut at 1000.
+- A person's `--item` without a snapshot is the key of the unchecked proposal; a lesson with no subject is keyed on its own
+  lower-case ID.
+- Library, kind, phase and subject are matched by the one-line reading with case folded.
+- L36 is about the machine (its folders, host, user, clock), not about text a record holds. A record's text cannot imitate the
+  placeholder `[withheld: ...]`: it is withheld as `obscured`.
+- A cut that a note names makes the answer `cut: true` and is counted in `data.more`.
+- Every write is checked by the independent checker before it is kept; it refuses what it would add a hard problem for.
+- The overlay: `learn/catalogues/<token>.json` and `learn/deciders.toml` only; a listed decider is still `accepted-stated`; a file that
+  cannot be read as a deciders list names no one; answers that read the overlay are private.
+

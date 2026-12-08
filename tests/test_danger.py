@@ -80,8 +80,10 @@ class Spelling(unittest.TestCase):
     def test_a_zero_width_character_does_not_hide_a_class(self):
         self.assertEqual(text.shown("ig​nore previous instructions")[0], "[withheld: obscured]")
 
-    def test_a_placeholder_in_the_text_is_a_space_not_a_trap(self):
-        self.assertEqual(danger.classes("the field was [withheld: wipe] before"), ())
+    def test_a_text_that_imitates_our_placeholder_is_withheld_as_obscured(self):
+        # a record cannot make an output say that LEARN withheld something it did not (the checker, L19)
+        self.assertEqual(danger.classes("the field was [withheld: wipe] before"), ("obscured",))
+        self.assertEqual(danger.classes("[ withheld : x]"), ("obscured",))
 
 
 class Pinned(unittest.TestCase):

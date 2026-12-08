@@ -90,6 +90,7 @@ class Snapshots:
 
     def __init__(self):
         self.by_library, self.notes, self.problem, self.cut, self.supplied = {}, [], False, False, False
+        self.labels = set()       # the libraries the command line named a snapshot for, usable or not: the overlay never fills one
 
     def get(self, library):
         return self.by_library.get(text.fold(library)) if isinstance(library, str) else None
@@ -135,6 +136,7 @@ def load(paths):
             continue
         label = text.fold(one.library)
         held.setdefault(label, []).append((position, path, one))
+        found.labels.add(label)
     for label, many in held.items():
         if len(many) > 1:
             found.notes.append(f"two snapshots for {text.safe_id(label)} were given ({many[0][0]} and {many[1][0]}"

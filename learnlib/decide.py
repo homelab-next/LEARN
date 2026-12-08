@@ -35,22 +35,26 @@ def _line(value, option, required):
     return line, text.hides(value), cut
 
 
-def run(library, root, word, ident, by, date, reason, verification_seen):
+def run(library, root, word, ident, by, date, reason, verification_seen, overlay=None):
     """(the answer, the exit code) of accept (word `accept`) or reject (word `reject`). root is the data folder to write to, or
     None: then nothing is written."""
     command = word
     try:
-        return _run(library, root, word, ident, by, date, reason, verification_seen)
+        return _run(library, root, word, ident, by, date, reason, verification_seen, overlay)
     except Refuse as refusal:
         document = contract.failure(command, refusal.code, str(refusal), problems=refusal.problems,
                                     nearest=refusal.nearest, notes=refusal.notes, private=library.private)
         return document, contract.exit_of(document)
 
 
-def _run(library, root, word, ident, by, date, reason, verification_seen):
+def _run(library, root, word, ident, by, date, reason, verification_seen, overlay=None):
     if not text.is_date(date):
         raise Refuse("bad-input", "date must be a real calendar date written YYYY-MM-DD")
     by_line, by_hid, by_cut = _line(by, "--by", True)
+    if overlay is not None and not overlay.may_decide(by_line, by_hid):
+        # the private folder lists who may be named: a name not on it is refused. It only adds caution (L25).
+        raise Refuse("rejected", "--by is not one of the people the private folder's deciders list names, so no decision is "
+                     "written (it is a list of names, and each is still only a claim written in a file)")
     reason_line, reason_hid, reason_cut = (None, False, False)
     if word == "reject" or reason is not None:
         reason_line, reason_hid, reason_cut = _line(reason, "--reason", word == "reject")
@@ -121,6 +125,9 @@ def _run(library, root, word, ident, by, date, reason, verification_seen):
         else:
             notes.append(f"{best.id} ({STATED[best.fields['decision']]}) has a later date and still counts: this decision is "
                          "outweighed")
+    if overlay is not None and overlay.deciders is not None:
+        notes.append("--by is named in the private folder's deciders list; it is still a claim written in a file, not an "
+                     "authenticated record")
     for label, hid in (("--by", by_hid), ("--reason", reason_hid)):
         if hid:
             notes.append(f"{label}: invisible or control characters were removed")

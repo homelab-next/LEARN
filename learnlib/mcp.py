@@ -11,7 +11,7 @@ import os
 import sys
 import traceback
 
-from . import __version__, contract, describe, serve
+from . import __version__, context, contract, describe, serve, snapshot
 from .canon import dumps
 from .model import TOKEN
 
@@ -175,7 +175,9 @@ def _text_of(document):
 class Server:
     def __init__(self, data_dir=None):
         self.data_dir = data_dir
-        self.private = data_dir is not None
+        # the private folder comes from the server's environment, never from a tool's argument (design 9.2)
+        self.overlay = context.load(context.resolve(None, os.environ))
+        self.private = data_dir is not None or self.overlay.used
         self._library = None
         self._library_error = None
 
@@ -279,6 +281,13 @@ class Server:
                 "isError": True,
             }
 
+    def _serve(self, lib, command, /, **arguments):
+        """An answer of the library, with the snapshots and the notes of the private folder when the environment names one."""
+        snaps = snapshot.load([])
+        self.overlay.add_snapshots(snaps)
+        document, _ = serve.run(lib, command, snaps=snaps, **arguments)
+        return contract.add_notes(document, self.overlay.notes)
+
     def _run_tool(self, name, arguments):
         if name == "learn_describe":
             return describe.build()
@@ -286,24 +295,20 @@ class Server:
         if name == "learn_get":
             ident = _validate_string(arguments, "id", required=True, max_len=100)
             section = _validate_string(arguments, "section")
-            document, code = serve.run(library, "get", id=ident, section=section)
-            return document
+            return self._serve(library, "get", id=ident, section=section)
         if name == "learn_list":
             phase = _validate_string(arguments, "phase")
             lib = _validate_string(arguments, "library")
             state = _validate_string(arguments, "state")
             limit = _validate_limit(arguments)
-            document, code = serve.run(library, "list", phase=phase, library=lib, state=state, limit=limit)
-            return document
+            return self._serve(library, "list", phase=phase, library=lib, state=state, limit=limit)
         if name == "learn_find":
             query = _validate_string(arguments, "query", required=True, max_len=200)
             limit = _validate_limit(arguments)
-            document, code = serve.run(library, "list", query=query, limit=limit)
-            return document
+            return self._serve(library, "list", query=query, limit=limit)
         if name == "learn_gaps":
             limit = _validate_limit(arguments)
-            document, code = serve.run(library, "gaps", limit=limit)
-            return document
+            return self._serve(library, "gaps", limit=limit)
         raise ToolError("internal", "unknown tool")
 
 

@@ -152,8 +152,8 @@ to 4 and 6; task 5 (the MCP server) is not built, only its tests. Points 23 on a
     only ever matched exactly, with its case. Nothing else of an item is read, so no snapshot text is ever shown.
 44. **Two snapshots for one library** (matched without regard to case) on one command line: none is used and the note says so. The overlay's
     files are task 14; only `--catalogue` is read now.
-45. **The rows of 4.6 live in the answer, not in the record.** `learn-proposal/1` has no field for a gap note or a `defaults` row, so
-    they are in the answer (`data.proposals[].gaps`/`defaults` and `notes`, each note led by the proposal ID). The stored record satisfies L42
+45. **(Replaced: see ruling R4.) The rows of 4.6 lived in the answer, not in the record.** `learn-proposal/1` had no field for a gap note or a `defaults` row, so
+    they were in the answer (`data.proposals[].gaps`/`defaults` and `notes`, each note led by the proposal ID). The stored record satisfies L42
     by `catalogue: null`.
 46. **Finding the item.** One trailing `.` is stripped from a piece (not all of them). The field used is the subject if it holds any
     item of the snapshot, else the change: two items in the subject is "a person must choose" even when the change names just one.
@@ -243,7 +243,7 @@ exit 0 clean, 1 a problem, 3 only notes, 2 the folder cannot be read. `check_fol
 | L33 | records | every `lesson_ids` entry of a proposal and of an analysis cluster is a stored lesson; cluster count, order, key and one cluster per lesson |
 | L34 | records | every decision names a stored proposal |
 | L35 | records and answer | no Cc, Cf or Cs character in any stored text or shown text |
-| L36 | answer | no absolute path (also the folder's own), clock time, user or host name |
+| L36 | answer | the machine's own paths (the folder and where it is, the working, home and temporary folders), clock time, user or host name; a path a record's text holds is data (R15) |
 | L37 | records | `replaces` names a stored proposal, not itself, no cycle. "Written once" (no edit) is not checkable from one state of a folder |
 | L39 | records | as L01 to L04, across all kinds |
 | L41 | records | checked needs a catalogue object, `item_sha256`, `target_hash` equal to it, the target library; with a snapshot the item is in it and its hash is the snapshot's |
@@ -265,8 +265,58 @@ exit 0 clean, 1 a problem, 3 only notes, 2 the folder cannot be read. `check_fol
 - 4.2 says `change` comes from the source row; a proposal whose `change` is none of its lessons' rows for the library is a note (a replacement may be edited).
 - 2.2 "stale plan" note: never checkable (no plan to compare with).
 
-**The shipped examples do not lint clean** (`tests/test_lint.py`, `Examples`, pins each; the design is judged right in each):
+### Stage B, task 13: every write is checked; the reconciliation
 
-1. All seven lessons: `content_hash` does not recompute from the source fields (L05). Judged: the example hashes are not the design's hash; fix the example generator.
-2. `PRP-0002`, `0003`, `0004`, `0005`: an unchecked `affected_id` is a shortened phrase ("check for stale accounts"), not "the one-line folded lower-case subject" (1.4, 4.1, L43).
-3. Notes only: the kinds (`missed-detection`...) are not known kinds and carry no gap note (2.2); phases `respond` is not a known phase; `PRP-0001` and `PRP-0006` name items that neither the subject nor the change of their lesson names (a person's `--item` would explain it); `DEC-0005` is stale against `PRP-0006` (looks deliberate); the lessons carry no `proposes no change` note where `source_proposals` is empty in `LRN-0002`.
+The library, the checker, the example folder and the design were set side by side. Each disagreement was judged from the design
+text (docs/decisions.md overrides it), the wrong side was fixed with a test first, and the design was amended where it was silent or
+contradicted itself. The ruling is in docs/decisions.md; the tests of the rulings are `tests/test_rulings.py`. Who was wrong:
+
+| # | Disagreement | Who was wrong | Ruling |
+|---|---|---|---|
+| R1 | `content_hash`: the design names no field list | the design | the 13 source fields are listed in 2.3 (notes 32 was right; the checker already read it so); the shipped example hashes were wrong (hand-made) |
+| R2 | a lesson only in superseded proposals | neither (they agreed); the design was silent | falls to `analysed` or `open` (5.1) |
+| R3 | L41 against 4.4: an item missing from a snapshot | the design was ambiguous | a problem when the snapshot is the one the proposal names (same `content_sha256`), a note (stale) when it is a later one |
+| R4 | the rows of 4.6 (gap notes, `defaults`) against 1.4 | the library (it kept them in the answer only; notes 45) | stored on the proposal as `gap_notes` and `defaults` lists, shown by `get` in a `gaps` section; an absent key reads as empty with no note |
+| R5 | 7.1 keeps a tab, L35 forbids a control character | the design | a tab is white space folded to one space; a stored tab is a problem |
+| R6 | L03 speaks of a cluster's id, 1.3 gives the record the `ANC` id | the design | the analysis has the `ANC` ID; a cluster's `cluster_id` is `<ID>-NN`, a label (a free one is a note) |
+| R7 | 11.1 says L01 to L40, the list runs to L44 | the design | L01 to L44 |
+| R8 | an unknown stored phase | neither: the library stores `other` for an unknown phase, so only a hand edit holds one | the checker's note stays |
+| R9 | `root_cause_text` | the design was silent | for root-cause the `kind` of the key as grouped (`other` for an unknown kind), empty for the other two groupings |
+| R10 | a replacement's `change` text (the checker noted any change not a row's) | the checker | the changes of the rows joined by `; ` are the text of a proposal that unites lessons (4.2); anything else stays a note |
+| R11 | `--item` without a snapshot: the key is the person's item, the checker wanted the subject (L43) | the checker | the person's `--item` is kept as written with the `defaults` row (design 4.6 says "kept") |
+| R12 | a lesson with no subject keys on its own lower-case ID (notes 51), the checker wanted the empty subject | the checker | such lessons never merge |
+| R13 | tokens: `HUNT`, `Hunt ` against the library list | the checker (it compared as written; the library compares by the one-line reading, case folded) | a library, kind, phase or subject is matched by its case-folded one-line reading (7.1) |
+| R14 | the proposal's unchecked `defaults` wordings: `library: unknown-library (default)` was refused by the checker | the checker | allowed |
+| R15 | L36: the checker flagged any path-looking text (`/etc/hosts` in an author's words) | the checker | L36 is about the machine: the data folder and where it is, the working, home and temporary folders, host and user; a path a record holds is data |
+| R16 | L10: the checker read the states an error lists (`--state accepted` names `accepted-stated`) as a decision shown | the checker | only an answer's `data` shows a decision |
+| R17 | L30, L38: `cut: true` with `data.more` 0; a `cut:` note with `cut: false` | the library | a `cut:` note makes the answer a cut and `data.more` counts each such note (a cut text or list inside a record is one); `decide` and `analyse` carry `more` |
+| R18 | L10: `list` and a lesson's `get` showed a stated word with no stated note | the library | the note is added whenever a stated word is shown |
+| R19 | L08: `accept`/`reject` answers had `data.state` (the proposal's) beside the decision's `id` | the library | renamed `proposal_state` |
+| R20 | L19: a refusal or a withheld file name said nothing of the withheld text; a `gaps` title was withheld unsaid | the library | the failure answer carries notes; the file name and the shown titles are noted |
+| R21 | L19: a record's text `[withheld: wipe]` was shown as written | the library | a text that imitates the placeholder is withheld as `obscured` (the old test that called it "a space" is changed) |
+
+Other points:
+
+62. **Every write is checked before it is kept.** `write.guard` runs the independent checker over the folder as it would be
+    with the new records in it (`lint.check_folder(folder, extra=...)`, the records not yet written) and refuses (exit 1 `rejected`,
+    `error.problems` the checker's lines, nothing written) when the result holds a hard problem that the folder did not already have. A folder that
+    was already damaged is not made to refuse every later write: only what the write would add is its fault. Intake and propose
+    check all the records of a call together, before the first is written.
+63. **`learn check [--data DIR] [--catalogue FILE]... [--json]`** runs the checker: exit 0 clean, 3 only notes, 1 a problem (the
+    problems are `error.problems`), 2 the folder cannot be read. It also reads the overlay's snapshots (task 14).
+64. **The shipped examples are made by running the library** (`tests/make_examples.py`; `--ship` replaces the folder; a test makes
+    it again and compares the bytes). They lint clean with no note. A stale decision, a lesson that is `open` and a decision
+    whose proposal was edited need a hand edit or another intake, so they are test fixtures (`tests/support.stale_examples`), not
+    shipped. The sequence is documented in the module.
+65. **Every `--json` answer in the tests is passed through `lint.check_answer`** over the folder it was made from
+    (`tests/support.run_json`), so a disagreement is a test failure wherever it shows. The scenarios do the same for each step.
+66. **Scenarios** (`learnlib/scenarios.py`, `learnlib/data/scenarios/`): eight invented runs, each with the exit of every step and the
+    states and standings it must end in, then 12 or more of the 16 breaks of the stored folder, which the checker must refuse.
+    One break (a proposal edited after its decision) is a note, not a problem: the design says a stale decision counts for nothing and
+    is reported, not that the folder is wrong. A date that is not a date and a decision word that is not one are reported under `SCHEMA`.
+67. **The fuzz** (`tests/randomimprovement.py`, `tests/test_fuzz.py`) drives hostile improvement files and snapshots through intake,
+    analyse, propose, accept and reject in a temporary folder: no traceback, no exit 1 for honest or odd input, the folder always
+    checks, every answer passes the checker, and the files given in the reverse order store the same lessons and analysis bytes.
+    It found R15 to R21 and the L43 key of a blank subject.
+68. **The overlay** is task 14 (docs/context.md). `describe` does not read it (L23); every other command and the MCP server do; an
+    answer that read it is `private: true`.

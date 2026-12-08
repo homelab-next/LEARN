@@ -103,6 +103,7 @@ _FILLERS = "ᅟᅠㅤﾠ឴឵᠎⠀"
 _SPACED = re.compile(r"(?<![a-z0-9])(?:[a-z0-9][ \t]+){2,}[a-z0-9](?![a-z0-9])")
 _HEX = re.compile(r"[0-9a-f]{64}")
 _WORDS_PLACEHOLDER = re.compile(r"\[withheld: [a-z-]+\]")
+_SPOOF = re.compile(r"\[\s*withheld\s*:")
 
 
 def _vocabulary():
@@ -146,6 +147,7 @@ def classes(value, hidden=False):
     hidden: the one-line reading took a format or control character out of it, so it is `obscured`."""
     if not isinstance(value, str) or value in PINNED or _HEX.fullmatch(value):
         return ()
+    spoof = bool(_SPOOF.search(unicodedata.normalize("NFKC", value).casefold()))   # a text that imitates our own placeholder
     value = _WORDS_PLACEHOLDER.sub(" ", value)     # a placeholder already in the text is a space, not a word to match
     forms, mixed = _screened(value)
     raw = _raw(value)
@@ -155,7 +157,7 @@ def classes(value, hidden=False):
         if cls not in found and any(pattern.search(form) for form in forms):
             found.add(cls)
     # the mixed-script row reads the text as written: the stronger readings turn look-alikes into Latin on purpose
-    if hidden or mixed or re.search(_MIXED, raw):
+    if hidden or mixed or spoof or re.search(_MIXED, raw):
         found.add("obscured")
     return tuple(cls for cls in CLASSES if cls in found)
 

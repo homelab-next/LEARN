@@ -14,7 +14,7 @@ import os
 import sys
 import traceback
 
-from . import analyse, catalogue, checkcmd, contract, decide, describe, intake, propose, serve, snapshot, store
+from . import analyse, catalogue, checkcmd, context, contract, decide, describe, intake, propose, serve, snapshot, store
 from .canon import dumps
 from .model import TOKEN
 
@@ -39,7 +39,7 @@ def parser():
     common = Parser(add_help=False)
     common.add_argument("--json", action="store_true", help="print the library-answer/1 document")
     common.add_argument("--data", help="a data folder of stored records; without it the invented examples are read")
-    common.add_argument("--context", help="the private folder (not read in this version)")
+    common.add_argument("--context", help="the private folder; only its learn/ folder is read (else FAMILY_PRIVATE_DIR)")
     snaps = Parser(add_help=False)
     snaps.add_argument("--catalogue", action="append", default=[], metavar="FILE",
                        help="one library's catalogue --json output (library-catalogue/1); repeatable")
@@ -153,21 +153,26 @@ def main(argv=None):
                 for said in [document["error"]["message"], *document["error"]["problems"]]:
                     print(f"learn: {said}", file=sys.stderr)
             return code
-        private = args.data is not None
+        overlay = context.load(context.resolve(args.context, os.environ))
+        private = args.data is not None or overlay.used
         try:
-            library = serve.Library(args.data if private else DATA, private)
+            library = serve.Library(args.data if args.data is not None else DATA, private)
         except store.DataFolderError as error:
             return _fail(command, "bad-input", str(error), as_json, private)
-        extra = ["context: the private folder is not read in this version; --context was ignored"] if args.context else []
+        extra = list(overlay.notes)
         if command == "catalogue":
             document, incomplete = catalogue.build(library)
             _emit(dumps(document) if as_json else "".join(f"{row['id']}  {row['kind']}  {row['status']}  {row['title']}\n"
                                                           for row in document["items"]))
             for note in library.folder_notes() + extra:
                 print(f"learn: note: {note}", file=sys.stderr)
-            return 3 if incomplete else 0
+            return 3 if incomplete or overlay.problem else 0
         if command == "check":
-            document, code = checkcmd.run(args.data if private else DATA, args.catalogue, private)
+            document, code = checkcmd.run(args.data if args.data is not None else DATA,
+                                          args.catalogue + overlay.paths_not_in(snapshot.load(args.catalogue)), private)
+            if document["ok"]:
+                contract.add_notes(document, extra)
+                code = 3 if code == 0 and overlay.problem else code
             if as_json:
                 _emit(dumps(document))
             elif document["ok"]:
@@ -177,6 +182,8 @@ def main(argv=None):
                     print(f"learn: {said}", file=sys.stderr)
             return code
         snaps = snapshot.load(getattr(args, "catalogue", []) or [])
+        overlay.add_snapshots(snaps)
+        snaps.problem = snaps.problem or False
         if command in ("intake", "analyse", "propose", "accept", "reject"):
             if command == "intake":
                 document, code = intake.run(library, args.data, args.files, args.severity, args.priority, args.date)
@@ -184,12 +191,14 @@ def main(argv=None):
                 document, code = analyse.run(library, args.data, args.by, args.date)
             elif command in ("accept", "reject"):
                 document, code = decide.run(library, args.data, command, args.id, args.by, args.date,
-                                            getattr(args, "reason", None), getattr(args, "verification_seen", False))
+                                            getattr(args, "reason", None), getattr(args, "verification_seen", False),
+                                            overlay=overlay)
             else:
                 document, code = propose.run(library, args.data, args.id, args.item, snaps, args.verification_observable,
                                              args.verification_expected, args.replaces, args.date)
             if document["ok"]:
-                document["notes"] = document["notes"] + extra
+                contract.add_notes(document, extra)
+                code = 3 if code == 0 and overlay.problem else code
             if as_json:
                 _emit(dumps(document))
             elif document["ok"]:
@@ -204,7 +213,8 @@ def main(argv=None):
                      "limit": _limit(getattr(args, "limit", None))}
         document, code = serve.run(library, command, snaps=snaps, **arguments)
         if document["ok"]:
-            document["notes"] = document["notes"] + extra
+            contract.add_notes(document, extra)
+            code = 3 if code == 0 and overlay.problem else code
         if as_json:
             _emit(dumps(document))
         elif document["ok"]:

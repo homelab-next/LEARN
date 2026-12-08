@@ -8,17 +8,14 @@ from unittest import mock
 
 from learnlib import canon, cli, write
 from .support import REPO, examples_copy, tmp
+from .support import inproc as support_inproc
 
 IMPROVEMENT = REPO / "learnlib" / "data" / "improvements" / "example-1.toml"
 
 
 def inproc(argv):
-    """(exit code, the parsed answer) of the command run in this process."""
-    out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-    with mock.patch("sys.stdout", out), mock.patch("sys.stderr", io.StringIO()):
-        code = cli.main([*argv, "--json"])
-    out.flush()
-    return code, json.loads(out.buffer.getvalue().decode("utf-8"))
+    code, document, _ = support_inproc(argv)
+    return code, document
 
 
 def files(root):

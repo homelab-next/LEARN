@@ -335,7 +335,8 @@ def run(library, root, files, severity, priority, date):
     if rows and not readable:
         problems = _more([f"file {row['n']} ({row['file']}): {row['reason']}" for row in rows])
         document = contract.failure("intake", "bad-input", "no file could be read as an improvement/1 record",
-                                    problems=problems, private=library.private)
+                                    problems=problems, private=library.private,
+                                    notes=[n for n in notes if n.startswith("withheld:")])
         return document, contract.exit_of(document)
     if left:
         notes.append(f"cut: {left} files not processed")

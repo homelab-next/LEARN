@@ -462,8 +462,12 @@ class Answer(Base):
         self.assertTrue(any(p.startswith("L13") for p in self.check(self.ok(trust_status="shiny"))))
 
     def test_nothing_names_a_path_host_user_or_time(self):
-        for text in ("/home/ann/data", "see ~/x", "C:\\Users\\a", "2026-03-01T10:20:30Z", "at 10:20:30", "/srv/xyz"):
+        from tempfile import gettempdir
+        for text in (f"see {os.path.expanduser('~')}/x", f"in {os.getcwd()}", f"in {gettempdir()}/x",
+                     "2026-03-01T10:20:30Z", "at 10:20:30"):
             self.assertTrue(any(p.startswith("L36") for p in self.check(self.ok(text=text))), text)
+        # a text a record holds that looks like a path is data, not a path of the machine
+        self.assertEqual(self.check(self.ok(text="the author wrote /etc/hosts and C:\\Temp")), [])
         folder = self.folder(L.records())
         self.assertTrue(any(p.startswith("L36") for p in lint.check_answer(self.ok(text=f"in {folder}"), folder)))
         import getpass

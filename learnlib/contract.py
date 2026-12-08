@@ -47,6 +47,19 @@ def answer(command, data, *, trust=None, notes=(), cut=False, private=False):
     return {**_envelope(command, True, private, trust, notes, cut), "data": _plain(data)}
 
 
+def add_notes(document, notes):
+    """Put more notes on an answer that is ok; a note that says something was cut makes it a cut, counted (L30, L38)."""
+    if not document.get("ok") or not notes:
+        return document
+    document["notes"] = document["notes"] + [_plain(n) for n in notes]
+    cuts = len([n for n in notes if n.startswith("cut:")])
+    if cuts:
+        document["cut"] = True
+        if isinstance(document.get("data"), dict):
+            document["data"]["more"] = document["data"].get("more", 0) + cuts
+    return document
+
+
 def failure(command, code, message, *, problems=(), nearest=(), private=False, notes=()):
     if code not in ERRORS:
         raise ValueError(f"no error code {code!r}")

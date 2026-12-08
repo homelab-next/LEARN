@@ -312,10 +312,10 @@ class Damaged(unittest.TestCase):
             self.assertEqual((code, found["error"]["code"]), (2, "bad-input"))
             self.assertNotIn(str(root), json.dumps(found) + err)
 
-    def test_the_context_flag_is_noted_not_read(self):
+    def test_a_private_folder_that_is_not_there_is_a_note_and_its_path_is_not_shown(self):
         code, found, _ = run_json(["list", "--context", "/somewhere"])
-        self.assertEqual(code, 0)
-        self.assertTrue(any("--context was ignored" in n for n in found["notes"]))
+        self.assertEqual((code, found["private"]), (3, True))
+        self.assertTrue(any("cannot be read" in n for n in found["notes"]))
         self.assertNotIn("/somewhere", json.dumps(found))
 
 

@@ -2,17 +2,21 @@
 
 LEARN: Lessons, Evidence, Analysis, Root Causes, Next Steps.
 
+**LEARN takes no action.** It keeps records and prints. A proposal changes nothing until a person applies it, in the other
+library the proposal is about. `accepted-stated` is a claim written in a file by someone who typed a name: it is not an
+authenticated decision and nothing is done because of it.
+
+**Status: usable for exercises only. It has not been reviewed by a person.** Stage B of the plan (`docs/plan.md`) is built:
+intake of `improvement/1` files, the grouping of lessons, proposals checked against catalogue snapshots, stated decisions, an
+independent checker that every write passes, the invented scenarios and a fuzz, the private overlay and the read-only
+MCP server. Not built (Stage C): authenticated decisions (the host's work, so `accepted` and `rejected` do not exist yet), the
+scheduled review agent that drafts proposals, and the hand-off of an accepted proposal to each library in the form it takes.
+Real lessons live in your own data folder, never in this repository, which ships invented examples.
+
 LEARN is the lessons-learned library of the family. It keeps lessons (what went wrong or right, in any phase), groups
 them by root cause and states proposals (a concrete change to another library's content) that a person accepts or rejects.
-It takes no action: no network contact, no credentials, no change to any system. Python 3.11 or later, standard library
-only. Package `learnlib`, command `learn`, token `learn`.
-
-**Status: stage A of the plan (`docs/plan.md`) without the MCP server, and tasks 7 to 11 of stage B.** What is built:
-the stored records of four kinds and their computed state, the commands that read them by ID, the danger screen, intake of
-`improvement/1` files, the analysis that groups lessons, proposals checked against catalogue snapshots, stated decisions and the
-read-only MCP server (it serves five read tools and no tool writes anything). What is not built yet: the private overlay
-(`--context` is accepted and ignored, with a note) and the independent checker. Real lessons live in your
-own data folder, never in this repository, which ships invented examples.
+No network contact, no credentials, no change to any system. Python 3.11 or later, standard library only. Package
+`learnlib`, command `learn`, token `learn`.
 
 ## Use
 
@@ -38,6 +42,9 @@ learn analyse --by library --date 2026-01-02 --json
 learn propose LRN-0001 --date 2026-01-02   # a dry run: the item is not checked, no catalogue for hunt
 learn propose LRN-0001 --catalogue learnlib/data/catalogues/hunt-example.json --date 2026-01-02 --json
 learn list --state proposed --catalogue learnlib/data/catalogues/hunt-example.json   # exit 3: an item changed since
+learn check
+learn check --catalogue learnlib/data/catalogues/hunt-example.json --json   # exit 3: only notes, a stale proposal
+learn scenarios
 ```
 
 Exit codes: 0 done; 3 served but incomplete (a damaged or odd data folder, a stale decision); 1 refused or a failed check;
@@ -121,11 +128,26 @@ string, words addressed to a model, a defence turned off, access given, a wipe, 
 vocabulary (family tokens, schema and state words, its fixed wordings, a sha256) is never withheld. It is no judge of meaning:
 what it passes is still data that a person reads.
 
+## The checker, the scenarios and the overlay
+
+`learn check [--data DIR] [--catalogue FILE]... [--json]` runs the independent checker (`learnlib/lint.py`, written from the
+design alone; it imports only the standard library) over a data folder: exit 0 clean, 3 only notes, 1 a problem, 2 the folder
+cannot be read. Every command that writes runs it first, over the folder as it would be, and refuses (exit 1, the checker's
+reasons, nothing written) a record that would bring a hard problem. `learn scenarios [--json]` runs the invented end-to-end
+scenarios (`learnlib/data/scenarios/`) and their deliberate breaks of the stored folder, which the checker must refuse. The
+shipped example folder was made by running the library (`tests/make_examples.py`), so it checks clean.
+
+The private overlay (`--context DIR`, else `FAMILY_PRIVATE_DIR`) holds, under `learn/`, catalogue snapshots and the list of
+people who may be named in `--by`. It can only add caution, and an answer that read it is `private: true`
+(`docs/context.md`). `docs/testing.md` says how the suite is organised, how to run it (`LEARN_FUZZ=1500` for a longer fuzz)
+and what it does not prove.
+
 ## Documents
 
 `docs/design.md` is the design, `docs/decisions.md` the decisions it rests on, `docs/plan.md` the build plan,
 `docs/contract.md` the family's shared contract (copied unchanged), `docs/notes.md` the points the design left open and how they
-were settled in the build.
+were settled in the build, `docs/context.md` the private overlay, `docs/testing.md` the tests. `NOTICE` names the third-party
+names used.
 
 Tests: `python3 -m unittest discover -t . -s tests`.
 

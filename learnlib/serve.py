@@ -164,6 +164,8 @@ def get(library, ident, section=None, snaps=None):
         if item.standing == "stale":
             extra.append(NOTES["stale"])
             stale = True
+    if any(r["word"] in ("accepted-stated", "rejected-stated") for r in related) and NOTES["stated"] not in extra:
+        extra.append(NOTES["stated"])      # a stated word is shown beside the record (a lesson's proposal), so say so
     staleness = snaps.staleness(record.fields)[0] if item.kind == "proposal" else "not-applicable"
     data = {"id": item.id, "kind": item.kind, "title": item.title, "section": section, "text": body, "missing": missing,
             "state": item.state, "standing": item.standing, "sections": list(item.sections), "related": related,
@@ -251,13 +253,17 @@ def gaps(library, limit=None, snaps=None):
             stale = True
             found.append({"type": "proposal-stale", "id": record.id, "title": library.item(record).title})
             notes.append(f"{record.id}: {said}")
+    shown_ids = {row["id"] for row in found[:limit]}
+    for record in [*library.store.ordered("lesson"), *library.store.ordered("proposal")]:
+        if record.id in shown_ids:
+            notes += library.item(record).notes      # what was cut or withheld in a title shown
     types = {}
     for row in found:
         types[row["type"]] = types.get(row["type"], 0) + 1
     shown = found[:limit]
     more = len(found) - len(shown)
     data = {"total": len(found), "types": types, "items": shown, "more": more}
-    return contract.answer("gaps", data, notes=_notes(library, snaps.notes + notes), cut=more > 0,
+    return contract.answer("gaps", data, notes=_notes(library, snaps.notes + list(dict.fromkeys(notes))), cut=more > 0,
                            private=library.private), stale or snaps.problem or library.incomplete()
 
 

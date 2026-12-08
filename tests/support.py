@@ -50,6 +50,20 @@ def write(folder, name, value):
     return path
 
 
+def inproc(argv):
+    """(exit code, the parsed answer, standard error) of a command run in this process (much faster than a fresh one). The
+    command is given --json; a refusal to print one is an AssertionError."""
+    import io
+    from unittest import mock
+    from learnlib import cli
+    out, err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8"), io.StringIO()
+    with mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+        code = cli.main([*map(str, argv), "--json"])
+    out.flush()
+    raw = out.buffer.getvalue().decode("utf-8")
+    return code, json.loads(raw), err.getvalue()
+
+
 def examples_copy(test):
     """A copy of the shipped examples in a temporary folder that is removed when the test ends."""
     root = tmp(test)
@@ -91,8 +105,12 @@ def run_json(argv, unchecked=False, **kw):
     if isinstance(document, dict) and document.get("schema") == "library-answer/1" and not unchecked:
         from learnlib import lint
         folder = (_after(argv, "--data") or [str(EXAMPLES)])[-1]
+        catalogues = _after(argv, "--catalogue")
+        for private in _after(argv, "--context"):       # the overlay's snapshots are snapshots on this read too
+            found = Path(private) / "learn" / "catalogues"
+            catalogues += [str(p) for p in sorted(found.glob("*.json"))] if found.is_dir() and not found.is_symlink() else []
         try:
-            problems = lint.check_answer(document, folder, _after(argv, "--catalogue"))
+            problems = lint.check_answer(document, folder, catalogues)
         except lint.FolderUnreadable:
             problems = []
         if problems:

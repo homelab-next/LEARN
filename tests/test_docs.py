@@ -36,6 +36,20 @@ class Readme(unittest.TestCase):
         for word in ("intake", "MCP server", "danger screen", "not built"):
             self.assertIn(word, text)
 
+    def test_the_first_screen_says_what_it_is_and_is_not(self):
+        first = " ".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:24])
+        first = " ".join(first.split())
+        for words in ("takes no action", "changes nothing until a person applies it", "`accepted-stated` is a claim written in a file",
+                      "usable for exercises only", "not been reviewed by a person", "authenticated decisions",
+                      "review agent", "hand-off"):
+            self.assertIn(words, first)
+
+    def test_every_command_the_library_has_is_in_the_readme_or_says_why_not(self):
+        from learnlib import describe
+        text = (REPO / "README.md").read_text(encoding="utf-8")
+        for command in describe.COMMANDS:
+            self.assertIn(f"learn {command['name']}", text, command["name"])
+
     def test_the_design_points_file_exists(self):
         self.assertIn("Design points settled while building", (REPO / "docs" / "notes.md").read_text(encoding="utf-8"))
 

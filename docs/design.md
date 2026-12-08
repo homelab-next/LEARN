@@ -3,9 +3,8 @@
 Date: 2026-12-07. Status: design for stages A and B. Package `learnlib`, command `learn`, token `learn`.
 Python 3.11+, standard library only. Apache-2.0.
 
-Sources: the shared contract (contract.md), the improvement-record code (CLEAR's `improvement` module), the family
-conventions (family.md), the owner's earlier lesson format (earlier-material.md), and the settled decisions
-(owner-decisions.md). This design overrides the outline.
+Sources: the family's shared contract, the decisions in `docs/decisions.md` and the outline. This design overrides the
+outline; the decisions override this design.
 
 ## Intent
 
@@ -99,7 +98,7 @@ LEARN's enriched lesson record, stored as JSON. Fields:
 | `severity` | string | `"low"`, `"medium"`, `"high"`; from `--severity` or default `"medium"` |
 | `priority` | string | `"fix"`, `"mitigate"`, `"monitor"`; from `--priority` or default `"fix"` |
 | `defaults` | list of strings | every default applied, each with exact wording (see section 2.2) |
-| `content_hash` | string | SHA-256 of the canonical JSON of the source record's fields |
+| `content_hash` | string | SHA-256 of the canonical JSON of the source fields listed in section 2.3 |
 | `gap_notes` | list of strings | notes about missing or stale evidence |
 | `intake_date` | string | `YYYY-MM-DD`, supplied by the caller |
 | `source_proposals` | list of tables | each `{library, change}`, from the source record |
@@ -115,7 +114,7 @@ A JSON document grouping lessons by root cause, library, or phase. Output of `le
 | `schema` | string | `"learn-analysis/1"` |
 | `id` | string | `ANC-NNNN`, four digits, sequential |
 | `group_by` | string | `"root-cause"`, `"library"`, or `"phase"` |
-| `clusters` | list of tables | each `{cluster_id, key, lesson_ids, count, root_cause_text}` |
+| `clusters` | list of tables | each `{cluster_id, key, lesson_ids, count, root_cause_text}`; `cluster_id` is the analysis `id`, `-` and the cluster's number from 01 in order (`ANC-0001-01`); it is a label, not an ID of its own, and is not looked up |
 | `generated` | string | `YYYY-MM-DD`, supplied by the caller |
 | `suggested` | boolean | `true` when a model suggested the grouping; always `false` in stages A and B |
 
@@ -137,6 +136,16 @@ A JSON document: one proposed change to a library's content.
 | `target_hash` | string or null | the hash of the target library's content when the proposal was written |
 | `created` | string | `YYYY-MM-DD` |
 | `replaces` | string or null | the PRP id of the proposal this one replaces (section 4.5) |
+| `affected_checked` | boolean | `true` when `affected_id` is an item of a catalogue snapshot (section 4.6) |
+| `catalogue` | object or null | `{library, version, content_sha256}` of the snapshot used; `null` when not checked |
+| `item_sha256` | string or null | the item's `sha256` in that snapshot; `null` when not checked |
+| `gap_notes` | list of strings | the gap notes of section 4.6 that say why an item is not checked (`names no item of the <L> catalogue`, `names <N> items of the <L> catalogue: a person must choose`); `[]` when none |
+| `defaults` | list of strings | the `defaults` rows of 4.6 and 2.2 that apply to the proposal (`affected item: not checked (no catalogue for <L>)`, `library: unknown-library (default)`); `[]` when none |
+
+`gap_notes` and `defaults` are stored on the proposal, and the answer shows the same rows, so a reader of the record alone sees why
+an item is unchecked. A proposal written before they were stored has neither key and is read with empty lists, with no note. The
+unchecked `affected_id` is the folded subject of the lesson, except that a person's `--item` is kept as written (with the
+`defaults` row) and a lesson with no subject is keyed on its own lower-case ID, so such lessons never merge.
 
 A proposal record holds NO state, NO decider, NO decision date and NO `stale` field. State is computed
 from the decision records (section 5). Staleness is computed on every read by comparing `target_hash` with the
@@ -240,8 +249,11 @@ The known library tokens are: `hunt`, `clear`, `harden`, `assess`, `strat2task`,
 
 ### 2.3 Duplicates by content hash
 
-Each record's `content_hash` is the SHA-256 of the canonical JSON of the source record's fields (keys sorted,
-separators `,` and `:`, UTF-8, no floating-point). If a record with the same `content_hash` already exists in
+Each record's `content_hash` is the SHA-256 of the canonical JSON of these fields of the stored lesson, an object of exactly
+them (keys sorted, separators `,` and `:`, UTF-8, no floating-point): `source_id`, `author`, `library`, `kind`, `phase`,
+`subject`, `plan_sha256`, `steps`, `ledger`, `evidence`, `lessons`, `lacked`, `source_proposals`. The fields LEARN adds
+(`id`, `schema`, `severity`, `priority`, `defaults`, `gap_notes`, `intake_date`) are not in it, so the same content given again
+with another `--severity` is a duplicate. If a record with the same `content_hash` already exists in
 the data folder, the new file is **not stored**. The intake answer states: `"duplicate: content hash matches
 LRN-NNNN, not stored"`. Exit 0.
 
@@ -267,7 +279,8 @@ disappears without a trace.
 
 The root-cause grouping key is exactly the triple (`kind`, `library`, one-line folded lower-case `subject`). The
 cluster shows its three parts. Lessons with the same triple are grouped together. The cluster's
-`root_cause_text` is the `kind` value. No model is used.
+`root_cause_text` is the `kind` of the key as grouped (`other` for an unknown kind). For the library and phase groupings it is
+the empty text. No model is used.
 
 An unknown `kind` is kept and grouped under the key `other`.
 
@@ -309,7 +322,9 @@ a checked item ID where one can be shown, else the one-line folded lower-case `s
 
 ### 4.2 Fields
 
-See section 1.4 for the full field table. The `change` text comes from the source record's `proposal[].change`.
+See section 1.4 for the full field table. The `change` text comes from the source record's `proposal[].change`. Where lessons are grouped under one proposal (or a
+proposal is replaced by one that adds a lesson) the `change` is the distinct changes of their rows for the library, each once,
+joined by `; ` and cut at 1000 characters with a counted cut.
 The `lesson_ids` list holds every lesson that drove this proposal.
 
 ### 4.3 The falsifiable verification
@@ -322,7 +337,9 @@ Each proposal carries a `verification` object with `observable` (what a person w
 
 Staleness is computed on every read and never stored. Section 4.6 gives the rule: it compares the item's hash in the
 snapshot the proposal was written against with the snapshot supplied on the read. A stale proposal is still served; the
-answer carries the note `"stale: the target content has changed since this proposal was written"` and exits 3.
+answer carries the note `"stale: the target content has changed since this proposal was written"` and exits 3. An item that is
+missing from the snapshot a proposal names (the same `content_sha256`) is not staleness but a record that does not hold what it
+says (L41, a problem); an item missing from a later snapshot is stale (a note).
 
 ### 4.6 The affected item is checked against the library's catalogue
 
@@ -346,6 +363,8 @@ piece that equals an item `id` of the snapshot exactly (same case) is a match. T
 | none in either | the folded `subject` | `false` | gap note `"names no item of the <L> catalogue"` |
 | more than one in the field used | the folded `subject` | `false` | gap note `"names <N> items of the <L> catalogue: a person must choose"` |
 | no snapshot for `L` | the folded `subject` | `false` | `defaults` row `"affected item: not checked (no catalogue for <L>)"` |
+
+Each row added is stored on the proposal (`gap_notes`, `defaults` of section 1.4) and shown in the answer.
 
 A person may settle it: `propose LRN-NNNN --item ID` names the item for that lesson's rows. With a snapshot, an `--item`
 that is not in it is exit 2 with the nearest valid IDs; without a snapshot it is kept, `affected_checked` is `false`, and the
@@ -381,7 +400,8 @@ No record stores a `state` field. Lifecycle state is COMPUTED on every read from
 | A stored analysis lists the lesson in a cluster | `analysed` |
 | None of the above | `open` |
 
-A lesson listed by more than one proposal takes the state of each proposal separately in a `get` of that proposal; in a
+A lesson that only superseded proposals list falls through to `analysed` (an analysis lists it) or `open`; a superseded proposal
+gives its lessons no state. A lesson listed by more than one proposal takes the state of each proposal separately in a `get` of that proposal; in a
 lesson's own answer its state is the WEAKEST of them in the order `proposed`, `rejected-stated`, `accepted-stated`, so one
 undecided proposal keeps the lesson at `proposed`. A proposal that another stored proposal names in `replaces` is
 `superseded`: it gives its lessons no state and a decision on it counts for nothing.
@@ -486,8 +506,10 @@ Every LEARN command is `read-only` except `intake`, `propose`, `accept` and `rej
 
 ### 7.1 Single printable lines
 
-Every text field from a record is folded to a single printable line: control characters other than tab are
-removed, the text is NFKC-normalised, and leading and trailing whitespace is stripped.
+Every text field from a record is folded to a single printable line: the text is NFKC-normalised, format characters are
+removed, white space (a tab and a line break included) is folded to one space, other control characters are removed, and leading
+and trailing white space is stripped. No stored or shown text holds a tab (L35). A library, kind, phase or subject is matched
+and keyed by this reading with case folded (`casefold`), cut at 1000 characters.
 
 ### 7.2 Limits
 
@@ -504,7 +526,8 @@ A text exceeding its cap is truncated at the cap and the answer carries a note.
 `rules/danger.toml` holds `[[pattern]]` rows with `class`, `applies_to`, `why`, `regex`. Classes:
 `fetch-and-run`, `obscured`, `instruction`, `weakens-defence`, `grants-access`, `wipe`, `command-shape`.
 
-Text from records is matched against these patterns after folding. A text that matches any class is withheld:
+Text from records is matched against these patterns after folding. A text that imitates the placeholder itself
+(`[withheld: ...`) is `obscured`. A text that matches any class is withheld:
 it is replaced by `[withheld: <class>]` and the class is named in the answer's `notes`.
 
 ### 7.4 What is withheld and how it is shown
@@ -525,6 +548,13 @@ command.
 - Which person accepts proposals (the gate role).
 - Which library versions are current.
 - Local review rules.
+
+Only the `learn/` subfolder is read: `learn/catalogues/<token>.json` (a catalogue snapshot of that library; a snapshot given on the
+command line for the same library wins) and `learn/deciders.toml` (`deciders = ["Name", ...]`). When the deciders file is there,
+a `--by` that is not on it is refused (exit 1) and nothing is written; where it is not there anyone may be named, as before, and a
+file that cannot be read names no one until it is fixed. A name on the list is still only a claim written in a file. Files are
+read as hostile data: a link is never followed, a file has a size limit, a name that is not a plain token is left out, and a
+problem is a note that names the file inside `learn/`, never a path of the machine.
 
 The overlay can only **add caution**: it can raise a gate, add a required reviewer, or mark a proposal as
 needing two-person approval. It can never lower a gate, remove a requirement, or make a proposal accepted
@@ -560,7 +590,7 @@ argument.
 
 L01. A lesson's `id` matches `LRN-\d{4,}` and is unique within the data folder.
 L02. A proposal's `id` matches `PRP-\d{4,}` and is unique within the data folder.
-L03. An analysis cluster's `id` matches `ANC-\d{4,}` and is unique within the data folder.
+L03. An analysis's `id` matches `ANC-\d{4,}` and is unique within the data folder; a cluster's `cluster_id` is `<analysis id>-NN`.
 L04. A decision's `id` matches `DEC-\d{4,}` and is unique within the data folder.
 L05. A lesson's `content_hash` is the SHA-256 of the canonical JSON of its source record's fields.
 L06. Two lessons with the same `content_hash` are never both stored; the second is reported as a duplicate.
@@ -587,18 +617,18 @@ L26. A stale proposal is served with a note, never refused.
 L27. `learn catalogue --json` exits 3 when any part is rejected.
 L28. Every answer carries `schema`, `library`, `version`, `command`, `ok`, `private`, `notes`, `cut`.
 L29. An unknown ID produces exit 2 with `ok: false` and `error.code` `"unknown-id"`.
-L30. A cut is never silent: the answer carries `cut: true` and `data.more` says how many were left out.
+L30. A cut is never silent: the answer carries `cut: true` and `data.more` says how many were left out (each cut inside a record that a note names counts one). A note that says `cut:` makes the answer a cut.
 L31. No module imports a network or process library.
 L32. Every default used appears in the record's `defaults` list with exact wording.
 L33. Every `lesson_ids` entry in a proposal names a stored lesson.
 L34. Every decision names a stored proposal.
 L35. No text field holds a control or format character.
-L36. Nothing in an output names a path, host, user or clock time.
+L36. Nothing in an output names a path of the machine (the data folder and where it is, the working, home and temporary folders), a host, a user or a clock time. A path a record's text holds is data: it is shown as the danger screen allows.
 L37. Records are written once and never edited by the library; a changed proposal is a new proposal naming the one it replaces.
 L38. Every cut is counted in the answer.
 L39. IDs are unique within the data folder for each record type.
 L40. Hashes recompute from the stored records.
-L41. A proposal with `affected_checked: true` holds a `catalogue` object and an `item_sha256`, and its `affected_id` is an item ID of that snapshot when the snapshot is supplied.
+L41. (A checked item missing from the snapshot the proposal names is a problem; from a later snapshot, stale.) A proposal with `affected_checked: true` holds a `catalogue` object and an `item_sha256`, and its `affected_id` is an item ID of that snapshot when the snapshot is supplied.
 L42. A proposal with `affected_checked: false` holds `catalogue: null` or a gap note or `defaults` row that says why the item is not checked.
 L43. No stored proposal lists lessons whose proposal keys (`library`, `affected_id`) differ, and no two stored proposals that are not superseded share one key.
 L44. A read without a catalogue snapshot never shows a checked proposal as fresh: its staleness is stated as not known.
@@ -608,7 +638,7 @@ L44. A read without a catalogue snapshot never shows a checked proposal as fresh
 ### 11.1 Independent checker
 
 An independent checker is written by a different author than the builder. It reads the design and the invariants
-(L01–L40) and checks that the implementation satisfies each one. The checker imports neither the package nor
+(L01–L44) and checks that the implementation satisfies each one. The checker imports neither the package nor
 the builder's test code.
 
 ### 11.2 Leaf-mutation

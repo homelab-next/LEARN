@@ -87,8 +87,15 @@ def build():
             "group_by": list(GROUP_BY),
             "libraries": list(LIBRARIES),
         },
+        "common_arguments": ["json", "data", "context"],
         "private_inputs": ["--data", "--context", "FAMILY_PRIVATE_DIR"],
+        # the private overlay: only its learn/ folder is read, only to add caution; an answer that read it is private
+        "overlay": {"folder": "learn", "files": ["learn/catalogues/<token>.json", "learn/deciders.toml"],
+                    "adds": "caution only: a snapshot to compare with, a list of who may be named in --by",
+                    "private": True},
+        "checks": {"command": "check", "invariants": "L01 to L44", "every_write_is_checked": True},
         "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know or cannot read",
                  "3": "served, incomplete"},
-        "limits": {"text": TEXT_CAP, "list": LIST_CAP, "rows": ROWS_CAP, "mcp_text": 60_000},
+        "limits": {"text": TEXT_CAP, "list": LIST_CAP, "rows": ROWS_CAP, "mcp_text": 60_000, "files_per_intake": 100,
+                   "gap_notes": 20, "snapshot_items": 20_000, "record_bytes": 1 << 20, "deciders": 200},
     }
