@@ -4,7 +4,7 @@ import os
 import sys
 
 from . import context, phase
-from .spine import inputs, phasedoc, records
+from .spine import REGISTRY, inputs, phasedoc, records
 from .spine.canon import canonical
 from .spine.text import is_time
 
@@ -19,10 +19,10 @@ def read_all(paths):
     found = []
     for path in paths:
         try:
-            found.append(inputs.read_input(path))
+            found.append(inputs.read_input(path, REGISTRY))
         except Exception:
             found.append(inputs._unused(os.path.basename(os.fspath(path)) or "input", "cannot be read"))
-    return inputs.Loaded(found)
+    return inputs.Loaded(found, REGISTRY)
 
 
 def document(paths, case, made_at, token=None):

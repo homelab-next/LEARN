@@ -29,18 +29,17 @@ class SpineStandsAlone(unittest.TestCase):
                                 {"json", "math", "os", "re", "tomllib", "hashlib", "datetime", "unicodedata", "pathlib", "getpass",
                                  "socket"}, f"{name}: {line}")
 
-    def test_the_registry_the_spine_reads_adds_only_the_four_things_learn_needs(self):
+    def test_the_registry_the_spine_reads_is_hubs_as_packaged_and_nothing_is_patched(self):
         from learnlib import spine
         from learnlib.spine import registry
-        base = registry.load()
-        got = spine.REGISTRY
-        self.assertIs(registry.default(), got)
-        for token, module in base.modules.items():
-            now = got.modules[token]
-            gone = {k: v for k, v in now.items() if k not in ("schemas", "kinds")}
-            self.assertEqual(gone, {k: v for k, v in module.items() if k not in ("schemas", "kinds")})
-            if token not in ("learn", "eval"):
-                self.assertEqual(now, module)
-        self.assertEqual(set(got.modules["learn"]["kinds"]) - set(base.modules["learn"]["kinds"]), {"lead", "look"})
-        self.assertIn("eval-ledger/1", got.modules["eval"]["schemas"])
-        self.assertIn("improvement/1", got.modules["learn"]["schemas"])
+        self.assertIsNot(registry._default, spine.REGISTRY)
+        self.assertEqual(spine.REGISTRY.modules, registry.load().modules)
+        learn, eval_ = spine.REGISTRY.modules["learn"], spine.REGISTRY.modules["eval"]
+        self.assertTrue({"lead", "look", "proposal"} <= set(learn["kinds"]))
+        self.assertIn("improvement/1", learn["schemas"])
+        self.assertIn("eval-ledger/1", eval_["schemas"])
+
+    def test_the_spine_does_not_assign_a_global_default(self):
+        text = (SPINE / "__init__.py").read_text(encoding="utf-8")
+        self.assertNotIn("_default", text)
+        self.assertNotIn("EXTRA", text)

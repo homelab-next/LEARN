@@ -7,6 +7,7 @@ read-only MCP server (design 9.2).
 
 from . import __version__, contract
 from .answer import SECTIONS
+from .spine import REGISTRY, phasedoc
 from .model import (CONTRACT, GATES, GROUP_BY, LIBRARIES, LIST_CAP, PRIORITIES, PROPOSAL_STATES, ROWS_CAP, SEVERITIES, STANDINGS,
                     STATES, TEXT_CAP, TOKEN)
 
@@ -84,12 +85,15 @@ PHASE = {
     "complete_input": "a filled eval-ledger/1 with the guide document it was scored against, the phase-issue/1 records logged during "
                       "the work, and the phase documents (plans) the ledger concerns",
     "forms": ["outcome new LIBRARY ITEM", "issue new [LIBRARY ITEM]"],
+    # 17.3, A8: `--for TOKEN` prints a view of the document for one module; it is never written with --out
+    "view": {"option": "--for", "values": sorted(REGISTRY.modules)},
 }
 
 
 def build():
     return {
         "schema": contract.DESCRIBE, "contract": CONTRACT,
+        "part17_revision": phasedoc.REVISION,
         "library": TOKEN, "version": __version__, "title": "Lessons learned: records, root causes and proposals",
         "schemas": {name: dict(rule) for name, rule in SCHEMAS.items()},
         "commands": [dict(command) for command in COMMANDS],
