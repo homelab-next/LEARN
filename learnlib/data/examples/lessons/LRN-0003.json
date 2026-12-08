@@ -1,0 +1,36 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "47685ac534ee1fc9b01ca5458e4826826c6513bd3dc694c1b51a94b8c4c394f8",
+ "defaults": [
+  "priority: fix (default)"
+ ],
+ "evidence": [
+  "a host kept the weakest level"
+ ],
+ "gap_notes": [],
+ "id": "LRN-0003",
+ "intake_date": "2026-03-02",
+ "kind": "missing-control",
+ "lacked": null,
+ "ledger": [
+  1
+ ],
+ "lessons": "The baseline did not say which encryption level is the least allowed.",
+ "library": "harden",
+ "phase": "harden",
+ "plan_sha256": "db2e35b00e6f15d3315656573451ea165d843bc063604042a12aeea7de6aee48",
+ "priority": "fix",
+ "schema": "learn-lesson/1",
+ "severity": "high",
+ "source_id": "example-3",
+ "source_proposals": [
+  {
+   "change": "State the least encryption level the baseline allows.",
+   "library": "harden"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "Baseline for remote login allows weak settings"
+}

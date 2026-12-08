@@ -1,0 +1,72 @@
+"""What LEARN emits, as library-describe/1: its schemas, commands, tools and words. It reads no data folder (L23), so it is
+public and the same wherever it is asked.
+
+Only the commands that are built are listed: the contract test runs every example. `tools` lists the five tools of the
+read-only MCP server (design 9.2).
+"""
+
+from . import __version__, contract
+from .answer import SECTIONS
+from .model import (CONTRACT, GATES, GROUP_BY, LIBRARIES, LIST_CAP, PRIORITIES, PROPOSAL_STATES, ROWS_CAP, SEVERITIES, STANDINGS,
+                    STATES, TEXT_CAP, TOKEN)
+
+STATUS = (
+    ("skeleton", "none", "intake stored a stub with no content beyond the source record"),
+    ("drafted", "draft", "a person or a model wrote content beyond the source record; nobody else has confirmed it"),
+    ("reviewed", "checked", "a person other than the author confirmed it, in an authenticated record from the host"),
+    ("tested", "proven", "run against the real thing and recorded in an authenticated record from the host"),
+)
+
+SCHEMAS = {
+    contract.CATALOGUE: {"private": True, "hash": {"field": "content_sha256", "without": ["content_sha256", "taken"]}},
+    contract.DESCRIBE: {"private": False, "hash": None},
+    # "private" here is of the schema; each answer says its own
+    contract.ANSWER: {"private": False, "hash": None, "maps": ["trust.status", "data.items[].status"]},
+    "learn-lesson/1": {"private": True, "form": "json", "hash": None},
+    "learn-analysis/1": {"private": True, "form": "json", "hash": None},
+    "learn-proposal/1": {"private": True, "form": "json", "hash": None},
+    "learn-decision/1": {"private": True, "form": "json", "hash": None},
+}
+
+COMMANDS = (
+    {"name": "describe", "emits": contract.DESCRIBE, "arguments": [], "example": ["describe", "--json"]},
+    {"name": "catalogue", "emits": contract.CATALOGUE, "arguments": [], "example": ["catalogue", "--json"]},
+    {"name": "get", "emits": contract.ANSWER, "arguments": ["id", "section"],
+     "example": ["get", "LRN-0004", "--json"], "unknown": ["get", "LRN-9999", "--json"]},
+    {"name": "list", "emits": contract.ANSWER, "arguments": ["phase", "library", "state", "query", "limit"],
+     "example": ["list", "--state", "proposed", "--json"]},
+    {"name": "gaps", "emits": contract.ANSWER, "arguments": ["limit"], "example": ["gaps", "--json"]},
+)
+
+# the MCP server's tools, each with the command it answers as (a find is a list with a query)
+TOOLS = (("describe", "describe"), ("find", "list"), ("gaps", "gaps"), ("get", "get"), ("list", "list"))
+
+
+def build():
+    return {
+        "schema": contract.DESCRIBE, "contract": CONTRACT,
+        "library": TOKEN, "version": __version__, "title": "Lessons learned: records, root causes and proposals",
+        "schemas": {name: dict(rule) for name, rule in SCHEMAS.items()},
+        "commands": [dict(command) for command in COMMANDS],
+        "tools": [{"name": f"{TOKEN}_{name}", "command": command} for name, command in TOOLS],
+        "vocab": {
+            "status": [{"word": word, "tier": tier, "means": means} for word, tier, means in STATUS],
+            "status_scope": None,
+            "states": list(STATES),
+            "proposal_states": list(PROPOSAL_STATES),
+            "standings": list(STANDINGS),
+            "sections": {kind: list(names) for kind, names in SECTIONS.items()},
+            "kinds": ["lesson", "proposal", "analysis", "decision"],
+            # nothing in these slices changes a system
+            "action_effect": ["read-only"],
+            "gates": list(GATES),
+            "severity": list(SEVERITIES),
+            "priority": list(PRIORITIES),
+            "group_by": list(GROUP_BY),
+            "libraries": list(LIBRARIES),
+        },
+        "private_inputs": ["--data", "--context", "FAMILY_PRIVATE_DIR"],
+        "exit": {"0": "done", "1": "refused or a failed check", "2": "input it does not know or cannot read",
+                 "3": "served, incomplete"},
+        "limits": {"text": TEXT_CAP, "list": LIST_CAP, "rows": ROWS_CAP, "mcp_text": 60_000},
+    }

@@ -1,0 +1,22 @@
+{
+ "affected_checked": false,
+ "affected_id": "check for stale accounts",
+ "catalogue": null,
+ "change": "Name the expected evidence of the stale accounts check.",
+ "created": "2026-03-01",
+ "id": "PRP-0002",
+ "item_sha256": null,
+ "lesson_ids": [
+  "LRN-0004"
+ ],
+ "library": "assess",
+ "priority": "mitigate",
+ "replaces": null,
+ "schema": "learn-proposal/1",
+ "severity": "medium",
+ "target_hash": null,
+ "verification": {
+  "expected": "it says what a pass looks like",
+  "observable": "the check's expected evidence"
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "by": "B. Reviewer",
+ "date": "2026-03-06",
+ "decision": "reject",
+ "id": "DEC-0003",
+ "proposal": "PRP-0003",
+ "proposal_sha256": "25fa99b156065de9753f7875c7e30dac3382a672d438ab7acf19af1c93ecf6c7",
+ "reason": "The tool is still used in one site.",
+ "schema": "learn-decision/1",
+ "verification_seen": false
+}

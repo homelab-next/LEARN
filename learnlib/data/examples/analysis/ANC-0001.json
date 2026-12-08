@@ -1,0 +1,47 @@
+{
+ "clusters": [
+  {
+   "cluster_id": "ANC-0001-01",
+   "count": 1,
+   "key": "assess",
+   "lesson_ids": [
+    "LRN-0004"
+   ],
+   "root_cause_text": "assess"
+  },
+  {
+   "cluster_id": "ANC-0001-02",
+   "count": 2,
+   "key": "clear",
+   "lesson_ids": [
+    "LRN-0002",
+    "LRN-0006"
+   ],
+   "root_cause_text": "clear"
+  },
+  {
+   "cluster_id": "ANC-0001-03",
+   "count": 1,
+   "key": "harden",
+   "lesson_ids": [
+    "LRN-0003"
+   ],
+   "root_cause_text": "harden"
+  },
+  {
+   "cluster_id": "ANC-0001-04",
+   "count": 2,
+   "key": "hunt",
+   "lesson_ids": [
+    "LRN-0005",
+    "LRN-0007"
+   ],
+   "root_cause_text": "hunt"
+  }
+ ],
+ "generated": "2026-03-01",
+ "group_by": "library",
+ "id": "ANC-0001",
+ "schema": "learn-analysis/1",
+ "suggested": false
+}

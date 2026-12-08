@@ -1,0 +1,11 @@
+{
+ "by": "B. Reviewer",
+ "date": "2026-03-08",
+ "decision": "accept",
+ "id": "DEC-0004",
+ "proposal": "PRP-0004",
+ "proposal_sha256": "bd8e04e0267c1beb6563a05151bb99cf111bc6ae1a0448a9b910155cad6b4c4a",
+ "reason": null,
+ "schema": "learn-decision/1",
+ "verification_seen": true
+}

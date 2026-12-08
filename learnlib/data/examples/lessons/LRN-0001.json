@@ -1,0 +1,36 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "7656270d7e1810957893818f9ee47c1aeed5ffbc70b96449f7ccd5f84252e702",
+ "defaults": [
+  "priority: fix (default)"
+ ],
+ "evidence": [
+  "a renamed copy ran for two days"
+ ],
+ "gap_notes": [],
+ "id": "LRN-0001",
+ "intake_date": "2026-01-02",
+ "kind": "missed-detection",
+ "lacked": "A step that looks at what the process does, not what it is called.",
+ "ledger": [
+  1
+ ],
+ "lessons": "The hunt looked for the tool by its file name only, so a renamed copy passed unseen.",
+ "library": "hunt",
+ "phase": "hunt",
+ "plan_sha256": "440f716638077dce0d0d179015aa86e8cace5d6ee189f5e070aa818849ea06c2",
+ "priority": "fix",
+ "schema": "learn-lesson/1",
+ "severity": "high",
+ "source_id": "example-1",
+ "source_proposals": [
+  {
+   "change": "Add a step that looks at the process's behaviour, not only its file name.",
+   "library": "hunt"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "T1003.001 hunt plan misses a renamed credential dumper"
+}

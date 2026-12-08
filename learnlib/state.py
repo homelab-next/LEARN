@@ -13,6 +13,7 @@ class Derived:
         self.store = store
         self.notes = []
         self.superseded = set()
+        self.replaced_by = {}     # superseded proposal ID -> [the IDs that replace it]
         self.standing = {}        # decision ID -> its standing (model.STANDINGS)
         self.winner = {}          # proposal ID -> the decision that counts
         self.proposal_state = {}
@@ -54,6 +55,7 @@ def derive(store):
             d.notes.append(f"{proposal.id} replaces {replaced}, which is not stored")
         else:
             d.superseded.add(replaced)
+            d.replaced_by.setdefault(replaced, []).append(proposal.id)
     valid = {}
     for decision in store.ordered("decision"):
         named = decision.fields["proposal"]

@@ -1,0 +1,19 @@
+{
+ "affected_checked": false,
+ "affected_id": "playbook step for isolating a host",
+ "catalogue": null,
+ "change": "Reword the isolation step so it has one reading, and give an example.",
+ "created": "2026-03-09",
+ "id": "PRP-0005",
+ "item_sha256": null,
+ "lesson_ids": [
+  "LRN-0006"
+ ],
+ "library": "clear",
+ "priority": "fix",
+ "replaces": "PRP-0004",
+ "schema": "learn-proposal/1",
+ "severity": "medium",
+ "target_hash": null,
+ "verification": null
+}

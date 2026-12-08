@@ -1,0 +1,35 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "da17b256191164a9b8fac6dece993cd5dbee17e83a4b072e214929e90e50c439",
+ "defaults": [
+  "severity: medium (default)",
+  "priority: fix (default)"
+ ],
+ "evidence": [],
+ "gap_notes": [],
+ "id": "LRN-0006",
+ "intake_date": "2026-06-02",
+ "kind": "unclear-wording",
+ "lacked": null,
+ "ledger": [
+  1
+ ],
+ "lessons": "Two readers took the same step to mean two different actions.",
+ "library": "clear",
+ "phase": "respond",
+ "plan_sha256": "ba3a5377ec4406447fda5ba0328473deba1937fa81579ea72bdff84bde25dcd1",
+ "priority": "fix",
+ "schema": "learn-lesson/1",
+ "severity": "medium",
+ "source_id": "example-6",
+ "source_proposals": [
+  {
+   "change": "Reword the isolation step so it has one reading.",
+   "library": "clear"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "Playbook step for isolating a host reads two ways"
+}

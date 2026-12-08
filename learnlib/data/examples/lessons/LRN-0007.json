@@ -1,0 +1,35 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "0caf0f99b1ab0b7b608da43372f6a46f6428c0d9824eb637eb7a63b9b3c34519",
+ "defaults": [
+  "severity: medium (default)",
+  "priority: fix (default)"
+ ],
+ "evidence": [],
+ "gap_notes": [],
+ "id": "LRN-0007",
+ "intake_date": "2026-07-02",
+ "kind": "noisy-result",
+ "lacked": null,
+ "ledger": [
+  1
+ ],
+ "lessons": "The plan did not set the benign installs aside.",
+ "library": "hunt",
+ "phase": "hunt",
+ "plan_sha256": "b82c9279e13edba7c3849452faab6cf15f50b546c2d0db4a5e0b798a6cecedc4",
+ "priority": "fix",
+ "schema": "learn-lesson/1",
+ "severity": "medium",
+ "source_id": "example-7",
+ "source_proposals": [
+  {
+   "change": "List the benign installs the plan sets aside.",
+   "library": "hunt"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "Plan for service creation floods the queue with look-alikes"
+}

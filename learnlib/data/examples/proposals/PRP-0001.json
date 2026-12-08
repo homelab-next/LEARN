@@ -1,0 +1,26 @@
+{
+ "affected_checked": true,
+ "affected_id": "M1042",
+ "catalogue": {
+  "content_sha256": "c9a342ac9305ece91d24222c5175f2bec5a551e8723f6062e33d5a907986652a",
+  "library": "harden",
+  "version": "0.1.0"
+ },
+ "change": "State the least encryption level the baseline allows.",
+ "created": "2026-03-02",
+ "id": "PRP-0001",
+ "item_sha256": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
+ "lesson_ids": [
+  "LRN-0003"
+ ],
+ "library": "harden",
+ "priority": "fix",
+ "replaces": null,
+ "schema": "learn-proposal/1",
+ "severity": "high",
+ "target_hash": "a1f3b54bb1cd0184225ed85a50c3000a0a4711e9fdc7a8e272595508ad892130",
+ "verification": {
+  "expected": "it names the least encryption level allowed",
+  "observable": "the baseline's remote login section"
+ }
+}

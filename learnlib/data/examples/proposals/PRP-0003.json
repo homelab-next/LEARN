@@ -1,0 +1,22 @@
+{
+ "affected_checked": false,
+ "affected_id": "plan for scheduled tasks",
+ "catalogue": null,
+ "change": "Drop the tool nobody uses from the plan.",
+ "created": "2026-03-01",
+ "id": "PRP-0003",
+ "item_sha256": null,
+ "lesson_ids": [
+  "LRN-0005"
+ ],
+ "library": "hunt",
+ "priority": "monitor",
+ "replaces": null,
+ "schema": "learn-proposal/1",
+ "severity": "low",
+ "target_hash": null,
+ "verification": {
+  "expected": "the tool is not listed",
+  "observable": "the plan's tool list"
+ }
+}

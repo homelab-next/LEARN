@@ -1,0 +1,32 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "fcf5ab6db27879b6df5b95ae8ab166ae6035786a168939d539b506d4419c3746",
+ "defaults": [],
+ "evidence": [],
+ "gap_notes": [],
+ "id": "LRN-0005",
+ "intake_date": "2026-05-02",
+ "kind": "wrong-tool",
+ "lacked": null,
+ "ledger": [
+  1
+ ],
+ "lessons": "The plan names a tool the team never installs.",
+ "library": "hunt",
+ "phase": "hunt",
+ "plan_sha256": "182bf14399842a9a4092b0eb7d75507638d3a3bc5aff1bbcd9f68a60996e5b0a",
+ "priority": "monitor",
+ "schema": "learn-lesson/1",
+ "severity": "low",
+ "source_id": "example-5",
+ "source_proposals": [
+  {
+   "change": "Drop the tool nobody uses from the plan.",
+   "library": "hunt"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "Plan for scheduled tasks lists a tool nobody uses"
+}

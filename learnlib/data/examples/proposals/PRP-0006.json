@@ -1,0 +1,26 @@
+{
+ "affected_checked": true,
+ "affected_id": "T1543.003",
+ "catalogue": {
+  "content_sha256": "b5af09070931345b490d01c5339bce4af49b726d75331ade49b70c0a30a908b1",
+  "library": "hunt",
+  "version": "0.1.0"
+ },
+ "change": "List the benign installs the plan sets aside.",
+ "created": "2026-03-01",
+ "id": "PRP-0006",
+ "item_sha256": "1282f84cbfd8772b98376c7be6ffa805b7f9fdd6a2bc57dfa04320f6e491ee00",
+ "lesson_ids": [
+  "LRN-0007"
+ ],
+ "library": "hunt",
+ "priority": "fix",
+ "replaces": null,
+ "schema": "learn-proposal/1",
+ "severity": "medium",
+ "target_hash": "1282f84cbfd8772b98376c7be6ffa805b7f9fdd6a2bc57dfa04320f6e491ee00",
+ "verification": {
+  "expected": "the common installs are listed",
+  "observable": "the plan's benign explanations"
+ }
+}

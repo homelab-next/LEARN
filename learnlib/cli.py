@@ -1,21 +1,151 @@
-"""The learn command."""
+"""The learn command: describe the library, list what it holds, get one record or one part of it, list what has no proposal,
+write the catalogue.
+
+With --json a command prints one library-answer/1 (or the catalogue or describe document) and nothing else; a command line
+that cannot be read is then answered with the error unknown-argument. Without --json it prints a text form. LEARN only
+reads: nothing is written, run or fetched.
+
+Exit 0 done; 3 served with something left out or odd; 1 refused or a failed check; 2 input it does not know or cannot read.
+"""
 
 import argparse
+import os
 import sys
+import traceback
+
+from . import catalogue, contract, describe, serve, store
+from .canon import dumps
+from .model import TOKEN
+
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "examples")
+COMMANDS = ("describe", "catalogue", "get", "list", "gaps")
+
+
+class Unreadable(Exception):
+    pass
 
 
 class Parser(argparse.ArgumentParser):
+    def __init__(self, **kw):
+        super().__init__(allow_abbrev=False, **kw)
+
     def error(self, message):
-        raise ValueError(message)
+        raise Unreadable(message)
+
+
+def parser():
+    top = Parser(prog=TOKEN, description="Lessons learned: records and plans only; nothing here acts.")
+    common = Parser(add_help=False)
+    common.add_argument("--json", action="store_true", help="print the library-answer/1 document")
+    common.add_argument("--data", help="a data folder of stored records; without it the invented examples are read")
+    common.add_argument("--context", help="the private folder (not read in this version)")
+    sub = top.add_subparsers(dest="command", parser_class=Parser, required=True)
+    sub.add_parser("describe", parents=[common], help="what the library emits")
+    sub.add_parser("catalogue", parents=[common], help="the records as a library-catalogue/1 document")
+    one = sub.add_parser("get", parents=[common], help="one record, or one section of it")
+    one.add_argument("id")
+    one.add_argument("--section")
+    many = sub.add_parser("list", parents=[common], help="lessons and proposals")
+    many.add_argument("--phase")
+    many.add_argument("--library")
+    many.add_argument("--state")
+    many.add_argument("--query")
+    many.add_argument("--limit")
+    gap = sub.add_parser("gaps", parents=[common], help="libraries with no lesson, lessons with no proposal")
+    gap.add_argument("--limit")
+    return top
+
+
+def _limit(value):
+    if value is None:
+        return None
+    return int(value) if value.isascii() and value.isdigit() else value
+
+
+def text_of(document):
+    """An answer as the text form: the status line first, then the notes, then what it says."""
+    data = document["data"]
+    head = document["trust"]["line"] if document.get("trust") else "status: none"
+    out = [head] + [f"note: {note}" for note in document["notes"]]
+    if "text" in data:
+        out.append(data["text"])
+    elif "items" in data and document["command"] == "gaps":
+        out += [f"{row['type']}  {row['id']}  {row['title']}" for row in data["items"]]
+        out.append(f"total: {data['total']}" + (f", {data['more']} more not shown" if data["more"] else ""))
+    elif "items" in data:
+        out += [f"{row['id']}  {row['kind']}  {row['state']}  {row['status']}  {row['title']}" for row in data["items"]]
+        out.append(f"total: {data['total']}" + (f", {data['more']} more not shown" if data["more"] else ""))
+    return "\n".join(out) + "\n"
+
+
+def _emit(out):
+    sys.stdout.flush()
+    sys.stdout.buffer.write(out.encode("utf-8"))
+    sys.stdout.buffer.flush()
+
+
+def _fail(command, code, message, as_json, private=False, nearest=()):
+    document = contract.failure(command, code, message, nearest=nearest, private=private)
+    if as_json:
+        _emit(dumps(document))
+    else:
+        print(f"learn: {message}", file=sys.stderr)
+    return contract.exit_of(document)
 
 
 def main(argv=None):
-    parser = Parser(prog="learn", description="Lessons learned: records and plans only; nothing here acts.")
-    parser.add_argument("command")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    as_json = "--json" in argv
     try:
-        parser.parse_args(argv if argv is not None else sys.argv[1:])
-    except ValueError:
-        print("learn: the command line cannot be read", file=sys.stderr)
-        return 2
-    print("learn: that command is not built", file=sys.stderr)
-    return 2
+        args = parser().parse_args(argv)
+    except Unreadable:
+        # the message repeats no value the caller typed
+        made_out = next((word for word in argv if word in COMMANDS), "unknown")
+        return _fail(made_out, "unknown-argument", "the command line cannot be read: see learn --help", as_json)
+    except SystemExit as stop:      # --help
+        return stop.code or 0
+    command, as_json = args.command, args.json
+    try:
+        if command == "describe":
+            _emit(dumps(describe.build()) if as_json else _describe_text(describe.build()))
+            return 0
+        private = args.data is not None
+        try:
+            library = serve.Library(args.data if private else DATA, private)
+        except store.DataFolderError as error:
+            return _fail(command, "bad-input", str(error), as_json, private)
+        extra = ["context: the private folder is not read in this version; --context was ignored"] if args.context else []
+        if command == "catalogue":
+            document, incomplete = catalogue.build(library)
+            _emit(dumps(document) if as_json else "".join(f"{row['id']}  {row['kind']}  {row['status']}  {row['title']}\n"
+                                                          for row in document["items"]))
+            for note in library.folder_notes() + extra:
+                print(f"learn: note: {note}", file=sys.stderr)
+            return 3 if incomplete else 0
+        arguments = {"id": getattr(args, "id", None), "section": getattr(args, "section", None),
+                     "phase": getattr(args, "phase", None), "library": getattr(args, "library", None),
+                     "state": getattr(args, "state", None), "query": getattr(args, "query", None),
+                     "limit": _limit(getattr(args, "limit", None))}
+        document, code = serve.run(library, command, **arguments)
+        if document["ok"]:
+            document["notes"] = document["notes"] + extra
+        if as_json:
+            _emit(dumps(document))
+        elif document["ok"]:
+            _emit(text_of(document))
+        else:
+            message = document["error"]["message"]
+            print(f"learn: {message}", file=sys.stderr)
+        return code
+    except BrokenPipeError:
+        return 0
+    except Exception:
+        # whatever it is, no traceback reaches standard output: the detail is on standard error only
+        traceback.print_exc(file=sys.stderr)
+        return _fail(command, "internal", "an internal fault; the detail is on standard error", as_json)
+
+
+def _describe_text(found):
+    lines = [f"{found['library']} {found['version']}: {found['title']}", "commands:"]
+    lines += [f"  {' '.join(command['example'])}" for command in found["commands"]]
+    return "\n".join(lines) + "\n"

@@ -1,0 +1,27 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "01eaa96ad12b985812b863af4cad7dff7efb5b5c39e551a799ff026ab33a1975",
+ "defaults": [],
+ "evidence": [
+  "the approval waited four hours"
+ ],
+ "gap_notes": [
+  "names no plan: nothing says what it rests on"
+ ],
+ "id": "LRN-0002",
+ "intake_date": "2026-02-02",
+ "kind": "slow-handoff",
+ "lacked": null,
+ "ledger": [],
+ "lessons": "The checklist stopped for an approval that nobody was named to give.",
+ "library": "clear",
+ "phase": "respond",
+ "plan_sha256": null,
+ "priority": "monitor",
+ "schema": "learn-lesson/1",
+ "severity": "low",
+ "source_id": "example-2",
+ "source_proposals": [],
+ "steps": [],
+ "subject": "Containment checklist waits for a manual approval"
+}

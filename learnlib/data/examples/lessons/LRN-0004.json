@@ -1,0 +1,34 @@
+{
+ "author": "A. Analyst",
+ "content_hash": "b982a270ddd026b6b7932fb0f78ac487f33fa50649507fdb9173c88b6fda8487",
+ "defaults": [
+  "severity: medium (default)"
+ ],
+ "evidence": [],
+ "gap_notes": [],
+ "id": "LRN-0004",
+ "intake_date": "2026-04-02",
+ "kind": "missing-evidence",
+ "lacked": null,
+ "ledger": [
+  1
+ ],
+ "lessons": "The check said what to look at but not what a pass looks like.",
+ "library": "assess",
+ "phase": "assess",
+ "plan_sha256": "f0f9114af1a09b84b31639d9233e5ed7b62f84d0b377f009f5793f81fefc57ae",
+ "priority": "mitigate",
+ "schema": "learn-lesson/1",
+ "severity": "medium",
+ "source_id": "example-4",
+ "source_proposals": [
+  {
+   "change": "Name the expected evidence of the stale accounts check.",
+   "library": "assess"
+  }
+ ],
+ "steps": [
+  "The plan's steps were followed."
+ ],
+ "subject": "Check for stale accounts has no expected evidence"
+}
