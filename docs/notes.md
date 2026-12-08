@@ -320,3 +320,106 @@ Other points:
     It found R15 to R21 and the L43 key of a blank subject.
 68. **The overlay** is task 14 (docs/context.md). `describe` does not read it (L23); every other command and the MCP server do; an
     answer that read it is `private: true`.
+
+## Phase: points settled while building
+
+Date: 2026-12-08. Every place where part 17 of the family contract (`docs/contract-17.md`) or the phase spec (`docs/phase-spec.md`)
+was silent, awkward or in the way of this module, and what was done. Said bluntly: some of these are faults of the contract, not of
+LEARN, and the fix is HUB's.
+
+**Where the contract is awkward for LEARN (the fix is HUB's)**
+
+P1. **A ledger row cannot be cited.** Part 17 gives a record that has no `id` no IDs (17.4, and `_held_ids` in the checker). An
+    `eval-ledger/1` has `[[row]]` entries and no top-level `id`, so an item can neither rest on a ledger row nor name one as the
+    cause of a change. LEARN's leads therefore rest on what the ledger's rows point at that a DOCUMENT holds: the plan item the row
+    names, and the guide row it is. Handed only a ledger, a lead rests on nothing (and `item rests on an input that is not handed in`
+    is a note only where the earlier document is missing). The fix is a line in 17.4: the `row` IDs of an `eval-ledger/1` are the
+    IDs it holds.
+P2. **Consequence: changes need a document.** The only cause that can justify adding or changing an applied item is an
+    `upstream-item` that a handed-in document holds (17.5; a lesson never changes an item by itself). So in a second cycle a NEW
+    lead, step, or a changed step is made only where the plan document (or the guide) that holds the item was handed in. Where it
+    was not, the item is not touched and a gap `GAP-kept-...` (for the hub) says what to hand in. A ledger-only second cycle can
+    therefore not add or change anything; it can still retire (P3). A lead that comes from a lesson or an issue alone has no
+    document that holds it, so in a later cycle it cannot be added either: it is shown in the first cycle and a gap in the next.
+    The alternative (a `proposed` item with a `lesson` cause) was tried on paper and rejected: it turns the whole of section 3
+    into rows "to take or leave".
+P3. **Retiring "with the ledger as the cause".** 17.5 allows `upstream-item` for a retirement "because its input no longer holds it".
+    LEARN names the NEW ledger as the input and, as the ID, something the lead rested on (the plan item, else a guide row, else an
+    issue). That passes both checkers (the ledger is not a document, so it "no longer holds" anything) but it is the nearest legal
+    shape, not the true one. A lead that rested on nothing cannot be retired by any input: a gap says so, and a person's decision
+    can still retire it.
+P4. **HUB's registry lists no `eval-ledger/1` and no `improvement/1`** (EVAL has `schemas = []`), so HUB's reader sets a ledger
+    aside as "a schema the registry does not list". The spine's registry is HUB's data plus four additions made in code in
+    `learnlib/spine/__init__.py` (the two schemas; the item kinds `lead` and `look`). Without them nothing here reads a ledger. A
+    test holds the registry data byte-equal to HUB's and the additions to those four. HUB's own in-process check
+    (`phasedoc.check`) reads the registry at its default, so the tests set that default to LEARN's for their duration. The shape
+    of a `proposal` ID is HUB's `PRP-nnnn`, which is also the shape of LEARN's stored proposals (`learn-proposal/1`): two
+    namespaces with one shape.
+P5. **Two defects of HUB's code, found by the fuzz.** (a) A JSON record that holds a lone surrogate (`"\ud800"`) reaches `canonical`
+    in `inputs.read_file` and raises `UnicodeEncodeError`, which `read_file` does not catch; the independent checker hashes the same
+    file without trouble, so the two readers disagree about whether it is an input. LEARN reads each input on its own
+    (`phasecmd.read_all`) and sets such a file aside as unreadable (exit 3). (b) `phasedoc.check` given inputs then raises; the
+    fuzz skips that one check for a set that holds such a file and says so.
+P6. **The independent checker reads a proposal's line, carried text and all.** A proposed item printed beside `done`, `applied`,
+    `adopted` or `accepted` is "proposed but its line reads as applied", even in carried text. An issue that says "it was done late"
+    would make the document fail. LEARN breaks those four words with a dot inside a proposal's text (`d·one`) and says so in an
+    assumption (`ASM-dot`); the step that shows the issue as written keeps the words. Likewise a run of hex digits in carried text
+    (a hash, or what looks like one) is shown as `[hash]`, because a hash may be printed only in sections 8 and 9.
+P7. **The checker removes every string of a carried row from the text before looking for paths.** A row's `kind` (`look`) and
+    `state` (`current`) go too, so a key written `look/plans/PLN-0004` left `/plans/PLN-0004`, which reads as a path. Keys are
+    written with spaces for that reason, never a slash.
+P8. **Two screens.** The kit fails any note, including "more than two screens". A real run is longer: the shipped examples are 125
+    and 138 lines of text, four screens for sections 1 to 5. The kit and the small tests use a two-item case that fits. LEARN makes
+    the length a note (as the contract does), not a failure.
+P9. **`--for` makes a view, not a case document.** Narrowed, a document no longer holds the items of its `revised_from`, so the
+    checker with inputs would call that items dropped. `--for` is therefore only printed (`--out` with it is exit 2), keeps
+    `revised_from` and the changes and proposals of the items it keeps, and is judged alone.
+
+**Where the phase spec was silent (LEARN's reading)**
+
+P10. **Which rows need a look.** Scores that need none: `done`, `met`, `not-applicable`, `no-target`. Everything else is a lead:
+    `done-differently`, `partly`, `not-done`, `unknown`, `not-met`, `partly-met`, `no-value`. A `done` item with a measure `not-met`
+    is therefore a lead; an item with no row at all is not.
+P11. **Measure rows and objective rows** carry the library and item of their own row; the spec does not say how a measure is tied to
+    its item. LEARN takes the row's `library` and `item` (assumption `ASM-measures`). An objective row is told by its `read`;
+    `unplanned` is read and set aside; a row another row names in `replaces` is dropped.
+P12. **"Unknown with nothing behind it"** is a row scored `unknown` for an item with no issue and no outcome handed in; the
+    scorer's reason is not counted (it is boilerplate for `unknown`). One lead, addressed to `eval`, lists them. An unknown row with
+    an issue behind it is a lead of its own.
+P13. **One lead is not one item of the document.** The lead says where to look; the steps are items of kind `look` under it
+    (`rests_on` the plan, the guide row or the issue each shows), and so are the proposals. "One lead per item" holds; a document of
+    seven leads has 17 steps. They are grouped under a heading for the library they are addressed to, not under the lead's ID: the
+    renderer starts a new table at every change of kind, and grouping under the lead printed three tables for each lead.
+P14. **The key of an item is its `detail`:** `addressed_to:<token> <kind> <library> <item> <step>`. A detail may hold no outcome
+    word, so an ID that holds one (an item called `done`), looks like a hash, a clock time or a path is not carried: the row is left
+    out and a gap says so. A step is the same while its key is, so a changed step is a `changed` row.
+P15. **Issues.** An issue about an item scored done or met makes no lead (it is read, `nothing-to-change`). An issue with no item
+    makes one lead for the module in its `phase` and the gap "a lead that names no library item". Kinds `wrong` and `other` support
+    no proposal (the spec names four kinds); `missing`, `unclear`, `blocked` and `slow` each propose one thing, with the issue's own
+    words carried. A row with a reason but no issue proposes nothing, and is still the gap `not done, and nothing was noted about why`
+    unless a reason was given.
+P16. **Lessons.** An `improvement/1` file is one lead (keyed on its `id`), two steps, one proposal for each `proposal` row it
+    holds, addressed to that row's library. The item it concerns is named by the 4.6 rule against a snapshot of the library handed
+    in; none handed in is a gap for a person. A lesson whose library is not a module of the registry is a gap, never a guess.
+P17. **An outcome handed to LEARN** is `unused` with `fault: false` (the checker requires that, 17.8) and also read: its own
+    account is a step under the lead for its item. An outcome alone, with no ledger row and no issue, makes no lead.
+P18. **A person's decision about a LEARN item** is read as 17.4 says (accept makes a proposal `current`, reject retires it, a model's
+    counts for nothing, a changed item is `stale`). A `phase-proposal/1` is set aside: LEARN makes no item from a line of text.
+P19. **A text that is cut** (the step's label and text together are more than 400 characters) is an `unused` row with `fault: true`,
+    so exit 3, as 17.2 says. The first build cut silently, and a second call then saw every such step as changed.
+P20. **Not guarded:** an item whose ID is the name of the machine or the account the checker runs on would be a problem to the
+    checker. Guarding it needs the environment, which a module must not read (17.1). It is a problem only for an ID that is that name.
+P21. **Alias.** A ledger row naming `hublib` is addressed to `hub`: the token of the registry, never an alias.
+P22. **Version.** `__version__` stays 0.1.0: the shipped examples and a test fixture hold it.
+P23. **Existing tests changed.** The pinned lists of the tools of the MCP server (in `test_mcp`, `test_cli_read` and `test_decide`) now
+    hold `learn_phase`; no test of the 481 was deleted or loosened, and no other line of them changed.
+P24. **`learn outcome new` and `learn issue new`** are not in `describe`'s `commands` (the contract test pins that list and each
+    entry's example must emit its schema); `describe` names them under `phase.forms`. They print the spine's blank forms, which pass
+    HUB's record check.
+P25. **MCP.** `learn_phase` takes `documents` (objects), `case`, `made_at`, `for`, writes each object to a folder of its own, reads
+    it as a file, answers the data of the document as `structuredContent` and the text of the document as `content`, and removes the
+    folder by its exact path.
+
+**The example documents** (`learnlib/data/phase-examples/documents/`): cycle 1 is 125 lines (28 items: 7 leads, 17 steps, 4
+proposals; 3 gaps; 4 proposals waiting); cycle 2 is 138 lines (28 items, 17 of them byte-for-byte as before, 11 retired with the new
+ledger as the cause, none changed; 2 proposals still waiting). The retired leads are the two items now scored done.

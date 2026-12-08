@@ -22,6 +22,8 @@ and every test makes its folders through `tests/support.py`).
 | `test_fuzz`, `randomimprovement.py` | the seeded fuzz |
 | `test_bounds` | the caps of the design (100 files, 100 list entries, 1000 characters, 20 gap notes, 20,000 snapshot items, the MCP text) in time and size, with 3 times slack |
 | `test_context` | the private overlay |
+| `test_phase`, `test_spine`, `phase_fixtures.py`, `make_phase_examples.py` | the phase spec row by row, the kit and the independent checker of HUB where HUB sits beside this repository, the vendored spine equal to HUB's, the shipped phase examples made again |
+| `test_phase_fuzz` | hostile ledgers, issues and lessons through `learn phase` (`LEARN_FUZZ`, `LEARN_FUZZ_START` as above) |
 | `test_docs` | every README command runs and says the exit it says; the README says what is and is not built |
 
 There is no separate oracle: the independent checker is the oracle. Every `--json` answer the tests read is passed through

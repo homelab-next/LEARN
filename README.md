@@ -4,9 +4,11 @@ LEARN: Lessons, Evidence, Analysis, Root Causes, Next Steps.
 
 **LEARN takes no action.** It keeps records and prints. A proposal changes nothing until a person applies it, in the other
 library the proposal is about. `accepted-stated` is a claim written in a file by someone who typed a name: it is not an
-authenticated decision and nothing is done because of it.
+authenticated decision and nothing is done because of it. **LEARN does not say why something failed: it says where to look.**
+`learn phase` is its phase of the family loop: handed a scored ledger, the issues and the plans, it prints one document of leads
+to look into and proposals for the module each concerns.
 
-**Status: usable for exercises only. It has not been reviewed by a person.** Stage B of the plan (`docs/plan.md`) is built:
+**Status: usable for exercises only. It has not been reviewed by a person.** Stage B of the plan (`docs/plan.md`) is built, and `learn phase` with it:
 intake of `improvement/1` files, the grouping of lessons, proposals checked against catalogue snapshots, stated decisions, an
 independent checker that every write passes, the invented scenarios and a fuzz, the private overlay and the read-only
 MCP server. Not built (Stage C): authenticated decisions (the host's work, so `accepted` and `rejected` do not exist yet), the
@@ -50,6 +52,45 @@ learn scenarios
 Exit codes: 0 done; 3 served but incomplete (a damaged or odd data folder, a stale decision); 1 refused or a failed check;
 2 input not known or unreadable (an unknown ID, a data folder that cannot be read, a command line that cannot be read).
 A traceback never reaches standard output.
+
+## Phase: where to look
+
+`learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
+is the phase of the family's loop that comes after EVAL (family contract part 17, `docs/contract-17.md`; what it does here is
+`docs/phase-spec.md`). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
+act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
+done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each
+concerns. It never states a cause. A person or an agent works that out.
+
+The inputs are a filled `eval-ledger/1`, EVAL's guide document, `phase-issue/1` and `phase-outcome/1` records, the phase documents
+concerned (the plans), `improvement/1` lessons, catalogue snapshots and LEARN's own earlier document. Handed less, it makes the best
+document the data allows and lists each gap with what would close it; handed nothing it says what it needs and exits 0. The items:
+
+| Item | What it is |
+|---|---|
+| `lead` | one for each library item that was not scored done or met, addressed to the library the ledger row names; the rows left unknown with nothing behind them are ONE lead |
+| `look` | a step under a lead, in the order to look: the item as planned, each ledger row, the issues in time order, the outcome's own account, what the item rests on |
+| `proposal` | a change to that library's content or plan, always `proposed` and never applied, and only where an issue or a lesson supports it |
+
+A second call that is handed the first document keeps every lead that still concerns the same item, and retires a lead whose item
+is now scored done or met, with the ledger as the cause. `--for TOKEN` prints the same document narrowed to what is addressed
+to that module (one line says how many others were left out); a receiving module reads `addressed_to` in each lead's `detail`.
+`learn outcome new` and `learn issue new` print the blank forms of the two records a person writes back. `learnlib/data/phase-examples`
+holds an invented run of two cycles, made by `python3 -m tests.make_phase_examples` and compared byte for byte by a test. The
+MCP server has a read-only `learn_phase` tool (documents as objects in, the data of the document out).
+
+```sh
+learn phase                                                                  # nothing handed in: it says what it needs
+learn phase learnlib/data/phase-examples/inputs/PLANS_20261201T090000Z.md learnlib/data/phase-examples/inputs/EVAL_20261201T090000Z.md learnlib/data/phase-examples/inputs/ledger-1.toml learnlib/data/phase-examples/inputs/issue-1.toml learnlib/data/phase-examples/inputs/issue-2.toml learnlib/data/phase-examples/inputs/issue-3.toml learnlib/data/phase-examples/inputs/improvement-1.toml --case C-0001 --made-at 2026-12-08T09:00:00Z
+learn phase learnlib/data/phase-examples/inputs/ledger-1.toml --made-at 2026-12-08T09:00:00Z --for eval --json
+learn outcome new plans PLN-0004
+learn issue new plans PLN-0004 --phase plans
+learn phase --made-at yesterday   # exit 2: a time that is not a UTC time
+```
+
+Exit codes of `phase`: 0 a document was made, whatever it lists as gap or assumption; 3 a document was made and an input could not
+be used (or a text was cut at 400 characters); 1 the file to write already exists; 2 a bad argument or a path that does not exist.
+Section "Phase: points settled while building" of `docs/notes.md` says every place the contract or the spec was silent or awkward.
 
 ## Intake and analysis
 

@@ -690,6 +690,14 @@ behind. No test reads from or writes to the user's home folder.
 - **Cross-phase confusion.** A lesson learned in ASSESS may concern HUNT's content. LEARN keeps `phase` and
   `library` separate; a reader sorts by either.
 
+## 12a. Phase (the phase-document contract)
+
+`learn phase` is the verb that makes LEARN a phase module of the family loop: it comes after EVAL. It reads a filled `eval-ledger/1`,
+the issues, outcomes, plans and lessons handed in, and prints one `phase-document/1`. The code is `learnlib/phase.py` (the document),
+`ledger.py` (the ledger read as hostile input), `phasecmd.py` (the arguments and exit codes) and the vendored spine
+(`learnlib/spine/`). The design is in docs/phase-spec.md and docs/notes.md; the grouping rule of section 3 and the 4.6 rule of
+section 4 are used as they are, and nothing in sections 1 to 11 changed.
+
 ## 13. Deferred (stage C and beyond)
 
 - Cross-library analysis: lessons from multiple phases grouped by root cause across libraries.

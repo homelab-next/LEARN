@@ -510,6 +510,13 @@ class Examples(unittest.TestCase):
             self.assertIsNone(re.search(pattern, text), pattern)
 
 
+class Readme(unittest.TestCase):
+    def test_the_first_screen_says_it_does_not_say_why_and_a_proposal_changes_nothing_until_applied(self):
+        first = " ".join(" ".join((REPO / "README.md").read_text(encoding="utf-8").splitlines()[:24]).split())
+        for words in ("LEARN takes no action", "changes nothing until a person applies it", "does not say why something failed: it says where to look"):
+            self.assertIn(words, first)
+
+
 class Describe(unittest.TestCase):
     def test_describe_says_what_17_7_asks_for_phase(self):
         said = describe.build()

@@ -55,3 +55,9 @@ record from the host. Cross-library analysis. Hand-off of accepted proposals to 
 Plumbing with a proven test (tasks 5 and the documents of 6 and 14) may be drafted by a local model and is read by a
 reviewer before it is kept. Anything that reads hostile input or decides a state (tasks 2, 3, 7, 8, 10, 11, 12, 13) is
 built by a reviewer-grade author. Task 12 has its own author.
+
+## Phase (2026-12-08)
+
+`learn phase` is built (docs/phase-spec.md; docs/notes.md "Phase: points settled while building"). Still to do on the family's side:
+HUB's registry to list `eval-ledger/1`, `improvement/1` and the kinds `lead` and `look`; HUB's contract to give the rows of an
+`eval-ledger/1` IDs a document can rest on; EVAL's own ledger code to be run against this reader.

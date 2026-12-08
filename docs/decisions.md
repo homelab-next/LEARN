@@ -58,3 +58,14 @@ amended where these say so; docs/notes.md lists who was wrong in each (R1 to R21
 - The overlay: `learn/catalogues/<token>.json` and `learn/deciders.toml` only; a listed decider is still `accepted-stated`; a file that
   cannot be read as a deciders list names no one; answers that read the overlay are private.
 
+
+## Rulings made while building `phase` (2026-12-08)
+
+- `learn phase` applies part 17 of the family contract (`docs/contract-17.md`, held here unchanged) to LEARN; `docs/phase-spec.md` is what it
+  does. HUB's `phasedoc.py`, `records.py` and `inputs.py` (and the four small parts they stand on) are vendored unchanged into
+  `learnlib/spine/`; a test holds them equal to HUB's.
+- It never states a cause: what is said about the work is the scorer's or a person's words, carried as written; the rest is fixed
+  wording and IDs. A proposal is always a `proposed` row for the receiving module, only where an issue or a lesson supports it, and
+  never "retire" because something was not done.
+- One lead for each item not scored done or met, addressed to the library of its ledger row (never guessed); the rows left unknown
+  with nothing behind them are one lead. Docs/notes.md, "Phase: points settled while building", lists every other point.
