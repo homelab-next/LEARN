@@ -27,6 +27,9 @@ Date: 2026-12-07. These override the outline where they differ. The design (docs
 - A lesson may name any library, kind or phase: an unknown one is kept with a stated default and never refused.
 - `severity` and `priority` are given at intake or defaulted; they are not fields of `improvement/1`.
 - IDs are the highest existing number plus one; no counter files; a gap is kept and never reused.
-- The root-cause key is (`kind`, `library`, folded `subject`); a proposal's `affected_id` is text a person wrote, not a checked item ID.
+- The root-cause key is (`kind`, `library`, folded `subject`).
+- Owner, 2026-12-07: a proposal's affected item is CHECKED against the target library's catalogue snapshot in the first build
+  (design 4.6): one exact item ID named in the lesson makes it checked; none, several or no snapshot leaves it as a person's text,
+  with the reason stated. A person may name the item with `--item`.
 - Records are written once; a changed proposal is a new proposal that names the one it replaces.
 - Build order in the family: LEARN, then ASQ, then GOALS, then LOADOUT.

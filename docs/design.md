@@ -129,7 +129,7 @@ A JSON document: one proposed change to a library's content.
 | `id` | string | `PRP-NNNN`, four digits, sequential |
 | `library` | string | the target library's token: any family token of section 2.2; one not in that list is kept with the `unknown-library` default row |
 | `change` | string | what to change, in words, max 1000 chars |
-| `affected_id` | string | the one-line folded lower-case `subject` of the source record (text a person wrote, not a checked item ID; checking against a library catalogue is deferred) |
+| `affected_id` | string | a checked item ID of the target library's catalogue, or the one-line folded lower-case `subject` where no item can be shown (section 4.6) |
 | `lesson_ids` | list of strings | which lessons drove this proposal |
 | `verification` | object or null | `{observable, expected}`; required for acceptance in stage B |
 | `severity` | string | `"low"`, `"medium"`, `"high"`; from `--severity` or default `"medium"` |
@@ -304,9 +304,8 @@ used and `suggested` is always `false`.
 
 When a lesson's `source_proposals` list contains entries, each entry produces a proposal for the library it
 names. If multiple lessons drive a change to the same library item, they are grouped under one proposal. The
-proposal grouping key is (`library` of the proposal row, one-line folded lower-case `subject`). The `affected_id`
-is that folded subject. The design says plainly that `affected_id` is text a person wrote, not a checked item ID;
-checking it against a library catalogue is deferred.
+proposal grouping key is (`library` of the proposal row, `affected_id`), where `affected_id` is found by section 4.6:
+a checked item ID where one can be shown, else the one-line folded lower-case `subject`.
 
 ### 4.2 Fields
 
@@ -321,10 +320,48 @@ Each proposal carries a `verification` object with `observable` (what a person w
 
 ### 4.4 Staleness
 
-When a proposal is created, `target_hash` is set to the hash of the target library's content if a catalogue is
-available. Staleness is computed on every read: `learn list` or `learn get` compares `target_hash` with the
-current content. A stale proposal is still served; the answer carries a note `"stale: the target content has
-changed since this proposal was written"`. No `stale` field is stored.
+Staleness is computed on every read and never stored. Section 4.6 gives the rule: it compares the item's hash in the
+snapshot the proposal was written against with the snapshot supplied on the read. A stale proposal is still served; the
+answer carries the note `"stale: the target content has changed since this proposal was written"` and exits 3.
+
+### 4.6 The affected item is checked against the library's catalogue
+
+A proposal's `affected_id` is a checked item ID where that can be shown, and a person's text where it cannot.
+
+**Catalogue snapshots.** `propose` and `gaps` take `--catalogue FILE` (repeatable): each file is one library's
+`catalogue --json` output (`library-catalogue/1`). The overlay may hold the same files as `learn/catalogues/<token>.json`;
+a file given on the command line wins over the overlay's for the same library. A snapshot is read as hostile data: its
+`schema` is checked first, its `library` must be a plain token, and only `library`, `version`, `content_sha256` and each
+item's `id` and `sha256` are used. A snapshot that is not readable is named in `notes`, counts as not supplied, and the
+answer exits 3. At most 20,000 item IDs are read from one snapshot; a longer one is cut and counted.
+
+**Finding the item.** For a proposal row of library `L` with a snapshot for `L`: split the lesson's `subject`, then the
+row's `change`, at every character that is not one of `A-Z a-z 0-9 . _ : @ -`; strip a trailing `.` from each piece. A
+piece that equals an item `id` of the snapshot exactly (same case) is a match. The rule:
+
+| Matches (distinct IDs) | `affected_id` | `affected_checked` | Row added |
+|---|---|---|---|
+| exactly one in `subject` | that ID | `true` | none |
+| none in `subject`, exactly one in `change` | that ID | `true` | none |
+| none in either | the folded `subject` | `false` | gap note `"names no item of the <L> catalogue"` |
+| more than one in the field used | the folded `subject` | `false` | gap note `"names <N> items of the <L> catalogue: a person must choose"` |
+| no snapshot for `L` | the folded `subject` | `false` | `defaults` row `"affected item: not checked (no catalogue for <L>)"` |
+
+A person may settle it: `propose LRN-NNNN --item ID` names the item for that lesson's rows. With a snapshot, an `--item`
+that is not in it is exit 2 with the nearest valid IDs; without a snapshot it is kept, `affected_checked` is `false`, and the
+`defaults` row above is added.
+
+**What a checked proposal records.** New fields of `learn-proposal/1`: `affected_checked` (boolean), `catalogue`
+(`null`, or `{library, version, content_sha256}` of the snapshot used) and `item_sha256` (`null`, or the item's `sha256`
+from that snapshot). `target_hash` of section 1.4 is `item_sha256` where the item is checked, else `null`.
+
+**Grouping.** The proposal key of section 4.1 is (`library`, `affected_id`): two lessons worded differently that name the
+same checked item fall under one proposal; an unchecked one is grouped only by its folded text, as before. A checked and an
+unchecked proposal are never merged.
+
+**Staleness.** A checked proposal is stale when a snapshot supplied on a later read holds that item with a different
+`sha256`, or no longer holds it (note `"stale: the item is no longer in the <L> catalogue"`). With no snapshot on the read,
+staleness is not known and the answer says so in `notes`; it is never assumed fresh.
 
 ### 4.5 Records are written once
 
@@ -561,6 +598,10 @@ L37. Records are written once and never edited by the library; a changed proposa
 L38. Every cut is counted in the answer.
 L39. IDs are unique within the data folder for each record type.
 L40. Hashes recompute from the stored records.
+L41. A proposal with `affected_checked: true` holds a `catalogue` object and an `item_sha256`, and its `affected_id` is an item ID of that snapshot when the snapshot is supplied.
+L42. A proposal with `affected_checked: false` holds `catalogue: null` or a gap note or `defaults` row that says why the item is not checked.
+L43. No stored proposal lists lessons whose proposal keys (`library`, `affected_id`) differ, and no two stored proposals that are not superseded share one key.
+L44. A read without a catalogue snapshot never shows a checked proposal as fresh: its staleness is stated as not known.
 
 ## 11. Testing
 
@@ -629,7 +670,7 @@ behind. No test reads from or writes to the user's home folder.
 - A web interface.
 - A scheduled review agent.
 - Authenticated decision records (the host's work; until then, decisions are `stated`).
-- Checking `affected_id` against a library catalogue.
+- Fetching a library's catalogue: these slices only read snapshot files a person or the host supplies.
 
 ## Questions for the owner
 
