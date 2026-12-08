@@ -1,0 +1,38 @@
+{
+ "author": "A. Writer",
+ "content_hash": "8d69f18ad501c269127036252f4de621b7d0495fa0ec2cabbe58cab60bd130c7",
+ "defaults": [
+  "severity: medium (default)",
+  "priority: fix (default)"
+ ],
+ "evidence": [
+  "an observation"
+ ],
+ "gap_notes": [],
+ "id": "LRN-0002",
+ "intake_date": "2026-01-02",
+ "kind": "missed-detection",
+ "lacked": null,
+ "ledger": [
+  1,
+  2
+ ],
+ "lessons": "The hunt did not look at renamed binaries.",
+ "library": "hunt",
+ "phase": "hunt",
+ "plan_sha256": "abababababababababababababababababababababababababababababababab",
+ "priority": "fix",
+ "schema": "learn-lesson/1",
+ "severity": "medium",
+ "source_id": "imp-2",
+ "source_proposals": [
+  {
+   "change": "Add a check for renamed binaries.",
+   "library": "hunt"
+  }
+ ],
+ "steps": [
+  "step one"
+ ],
+ "subject": "The same ID, written twice"
+}

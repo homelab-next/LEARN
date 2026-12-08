@@ -32,9 +32,19 @@ class Examples(unittest.TestCase):
 
     def test_the_files_hold_no_path_address_or_name_of_a_real_place(self):
         text = "".join(p.read_text(encoding="utf-8") for p in EXAMPLES.rglob("*.json"))
-        for pattern in (r"/home/", r"/Users/", r"[A-Za-z]:\\", r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", r"@[A-Za-z0-9-]+\.",
+        for pattern in ("/" + "home" + "/", "/" + "Users" + "/", r"[A-Za-z]:\\", r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", r"@[A-Za-z0-9-]+\.",
                         r"https?://"):
             self.assertIsNone(re.search(pattern, text), pattern)
+
+    def test_the_duplicate_id_variant_is_served_with_a_note_and_exit_3(self):
+        from .support import run_json
+        folder = REPO / "tests" / "fixtures" / "duplicate-id"
+        self.assertEqual(store.read(folder).notes, ["duplicate id: LRN-0002 appears in two files"])
+        code, found, _ = run_json(["list", "--data", folder])
+        self.assertEqual(code, 3)
+        self.assertEqual([r["id"] for r in found["data"]["items"]], ["LRN-0001"])
+        code, found, _ = run_json(["get", "LRN-0002", "--data", folder])
+        self.assertEqual((code, found["error"]["code"]), (1, "rejected"))
 
     def test_the_folder_is_in_the_package_data(self):
         self.assertIn("data/**/*", (REPO / "pyproject.toml").read_text(encoding="utf-8"))
