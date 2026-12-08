@@ -56,7 +56,7 @@ A traceback never reaches standard output.
 ## Phase: where to look
 
 `learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
-is the phase of the family's loop that comes after EVAL (family contract part 17, revision 3, `docs/contract-17.md`; `describe --json` says `part17_revision: 3`; what it does here is
+is the phase of the family's loop that comes after EVAL (family contract part 17, revision 4, `docs/contract-17.md`; `describe --json` says `part17_revision: 4`; what it does here is
 `docs/phase-spec.md`). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
 act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
 done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each
@@ -68,7 +68,7 @@ document the data allows and lists each gap with what would close it; handed not
 
 | Item | What it is |
 |---|---|
-| `lead` | one for each library item (or objective) that was not scored done or met, addressed to the library the ledger row names (leads are grouped by that library); the rows left unknown with nothing behind them are ONE lead. It rests on the plan item and the ledger rows of the item (an objective by its row, `<row>#<key>` where it has a key), and carries forward the plan item's `concerns`. `shown` holds only `For`; what was handed in is BESIDE it (below) |
+| `lead` | one for each library item (or objective) that was not scored done or met, addressed to the library the ledger row names (leads are grouped by that library); the rows left unknown with nothing behind them are ONE lead. It rests on the plan item and the ledger rows of the item (an objective by its row, `<row>#<key>` where it has a key), and carries forward the plan item's `concerns` (each one token). It carries the item key `for`, the token of the module it is addressed to; what was handed in is BESIDE it (below) |
 | `look` | one more place to look under a lead (its `group` is the lead's ID) that LEARN names itself: what the plan item rests on, the item a lesson concerns |
 | `proposal` | a change to that library's content or plan, always `proposed` and never applied, and only where an issue or a lesson supports it; none for an item a superseding plan does not carry |
 | `word` | the legend (`legend: true`): what a lead, a look and a proposal are; that a proposal changes nothing until a person takes it in the other module; that nothing here says why |
@@ -90,7 +90,13 @@ is now scored done or met, with a ledger row as the cause. `--for TOKEN` prints 
 to that module (one line says how many others were left out), with `view_of` (the data hash of the full document) and `view_for`; it is
 never written with `--out` (exit 2), and a view handed in to another call is named in `built_from` by `view_of`. `describe` declares it
 under `phase.view` (the full list of readers). A receiving module matches a lead by the `concerns` it carries forward from the plan item, and reads
-`addressed_to` in the lead's `detail`.
+the item key `for` (revision 4; `--for TOKEN` narrows by it).
+
+An outcome never changes the item it names (revision 4, D5). Handed in with no ledger that scores the item, an outcome that says it was
+`done` goes beside the lead and a `proposed` row (`RET-<lead ID>`, cause kind `outcome`) suggests retiring the lead; the lead is retired
+only by the next ledger that scores the item or by a person's decision, because EVAL's ledger is the accountable record. A plan step listed
+under the lane `Already done by record` needs no lead where a ledger row says otherwise: a gap says the ledger and the plan's record
+disagree, and an existing lead shows both beside it.
 `learn outcome new` and `learn issue new` print the blank forms of the two records a person writes back. `learnlib/data/phase-examples`
 holds an invented run of two cycles, made by `python3 -m tests.make_phase_examples` and compared byte for byte by a test. The
 MCP server has a read-only `learn_phase` tool (documents as objects in, the data of the document out).
