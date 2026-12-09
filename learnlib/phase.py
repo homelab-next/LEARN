@@ -28,7 +28,7 @@ in with no ledger that scores the item, shows the outcome beside it and gets a `
 is the accountable record, so the lead is retired only by the next ledger (or a person's decision). A plan item listed under the
 lane `Already done by record` needs no lead where a ledger row says otherwise: a gap says the two disagree.
 
-REVISION 5, PATCH 1. The hash a ledger row carries is the scored item's own (E3): `item_sha256` is compared with the plan item's hash, `row_sha256`
+REVISION 5, PATCH 2. The hash a ledger row carries is the scored item's own (E3): `item_sha256` is compared with the plan item's hash, `row_sha256`
 with the guide's row, and an older ledger (the guide row's hash in `item_sha256`) is read as such, once, in an assumption. Only work gets a lead
 (E2): a row whose item has `acts: false`, or that the documents handed in do not hold as work, is set aside and counted in one assumption, and the
 joined lead names every remaining item by its ID. Gaps with the same wording about several items are one gap with `items` (E5). A proposal
@@ -57,6 +57,7 @@ ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}")
 WORDS = re.compile(r"[a-z]+(?:-[a-z]+)*")
 HEXLIKE = re.compile(r"ln-[0-9a-f]{7,}")
 PLAIN_CAP = 380
+ASKS = {"proposal": "change", "lead": "attention", "look": "attention"}   # 5.2 H1: what an item for a module asks of it
 DONE_LANE = "Already done by record"         # the lane the PLANS module lists a step under when a record says it was done (D6)
 # what an issue of each kind supports LEARN proposing; the other kinds (wrong, other) support a lead and nothing more
 PROPOSES = {
@@ -468,6 +469,10 @@ def make_leads(held, ctx):
             continue                                                   # scored done or met: nothing to look into
         plan = held.plans.get((lib, item))
         if bad and not g["issues"] and plan is not None and plan[1].get("lane") == DONE_LANE:
+            differ = [r for r in bad if r.score != "done-differently"]   # E6: done-differently counts as done, so the lane and the ledger agree
+            if not differ:
+                continue
+            bad = differ
             held.clash[(lib, item)] = (plan[0], rows)                  # D6: the plan's own record lists it as done: no lead, and a gap
             ctx.gap(f"GAP-lane-{lib}-{item}", f"{item} of {lib}: the ledger scores it {bad[0].score}, and the plan lists it under "
                     f"{DONE_LANE}: the ledger and the plan's record disagree.", "score the item again against the record, or correct the plan",
@@ -593,7 +598,7 @@ def item_lead(held, ctx, lib, item, rows, g):
                 proposes=dropped is None)
     if not base and g["issues"] and dropped is None:                # nothing but issues behind the lead: it rests on the issues
         lead.base = [(i["inp"].sha256, i["lesson"]) for i in g["issues"]]
-    if plan is None and dropped is None and rows:
+    if plan is None and dropped is None and rows and not any(held_lib == lib for held_lib, _ in held.plans):    # the library's document was handed in and just does not hold this ID (a measure): not a missing plan
         ctx.gap(f"GAP-plan-{lib}", f"The plan of {lib} was not handed in, so its items are named as the ledger names them.",
                 f"hand in the phase document of {lib} that was scored", lib)
     if any(held.reading(r) == "changed" for r in rows):
@@ -705,11 +710,20 @@ def numbers(items):
     return top
 
 
+def set_beside(item, rows):
+    """17.3: `beside` is present only with at least one row; with none the key is left out."""
+    if rows:
+        item["beside"] = rows
+    else:
+        item.pop("beside", None)
+
+
 def make_item(ident, piece, group, state, rests):
     item = phasedoc.new_item(ident, piece.kind, piece.text, state=state, rests_on=rests_rows(rests), recommended=piece.recommended,
                              because=piece.because, detail=piece.detail or detail_of(piece.to, piece.key), group=group, carried=piece.carried,
                              shown=piece.shown, beside=piece.beside, concerns=piece.concerns, legend=piece.legend,
-                             for_=piece.to if piece.kind in PREFIX else None)
+                             for_=piece.to if piece.kind in PREFIX else None,
+                             asks=ASKS.get(piece.kind) if piece.kind in PREFIX else None)
     item["sha256"] = phasedoc.item_sha256(item)
     return item
 
@@ -760,6 +774,8 @@ def build(loaded, case, made_at):
         return f"{PREFIX[kind]}-{top[kind]:04d}"
 
     final = {i: dict(item) for i, item in old_items.items()}
+    for item in final.values():
+        set_beside(item, item.get("beside") or [])
     changes, proposed = {}, {r["id"]: dict(r) for r in (old or {}).get("proposed", [])}
     first = old is None
     stuck = {}
@@ -860,7 +876,7 @@ def build(loaded, case, made_at):
         old_beside = was.get("beside", [])
         kept = [r for r in old_beside if r["label"] == "Planned"] + [side("Lane", DONE_LANE, plan_input, item, ctx=ctx)] \
             + score_rows(held, ctx, rows) + [r for r in old_beside if r["label"] not in ("Planned", "Lane", "Scored", "Reason")]
-        final[was["id"]]["beside"] = [r for r in kept if r]
+        set_beside(final[was["id"]], [r for r in kept if r])
 
     # D5: an outcome says the item of a lead is done, and no ledger scores the item: the outcome is written beside the lead and a
     # proposed row suggests retiring it. The ledger is the accountable record, so the lead is retired only by the next ledger that
@@ -877,7 +893,7 @@ def build(loaded, case, made_at):
         rec = outcome["rec"]
         held.used.add(outcome["inp"].sha256)
         row = side("Outcome", f"{rec['result']}, {rec['by']}: " + (rec.get("what") or "no account was given"), outcome["inp"], rec.get("id"), ctx=ctx)
-        final[was["id"]]["beside"] = [r for r in final[was["id"]].get("beside", []) if r["label"] != "Outcome"] + [row]
+        set_beside(final[was["id"]], [r for r in final[was["id"]].get("beside", []) if r["label"] != "Outcome"] + [row])
         rid = f"RET-{was['id']}"
         if rid not in proposed:
             proposed[rid] = {"id": rid, "item": was["id"], "change": "retired", "cause": cite(held, "outcome", outcome["inp"], rec),
@@ -903,7 +919,7 @@ def build(loaded, case, made_at):
                     was_beside = i.get("beside", [])
                     kept = [r for r in was_beside if r["label"] == "Planned"] + score_rows(held, ctx, now) \
                         + [r for r in was_beside if r["label"] not in ("Planned", "Scored", "Reason")]
-                    final[i["id"]]["beside"] = kept
+                    set_beside(final[i["id"]], kept)
                 changes[i["id"]] = {"item": i["id"], "change": "retired", "cause": cause}
                 proposed.pop(i["id"], None)
     elif old is not None and any(i["state"] != "retired" for i in old_items.values()):

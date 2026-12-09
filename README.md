@@ -56,7 +56,7 @@ A traceback never reaches standard output.
 ## Phase: where to look
 
 `learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
-is the phase of the family's loop that comes after EVAL (family contract part 17, revision 5 patch 1, `docs/contract-17.md`; `describe --json` says `part17_revision: 5` and `part17_patch: 1`; what it does here is
+is the phase of the family's loop that comes after EVAL (family contract part 17, revision 5 patch 2, `docs/contract-17.md`; `describe --json` says `part17_revision: 5` and `part17_patch: 2`; what it does here is
 `docs/phase-spec.md`, and `docs/phase-document.md` is the hand-off for whoever reads the document: kinds, IDs, keys, `for`, the `Change` words). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
 act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
 done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each
@@ -92,13 +92,13 @@ never written with `--out` (exit 2), and a view handed in to another call is nam
 under `phase.view` (the full list of readers). A receiving module matches a lead by the `concerns` it carries forward from the plan item, and reads
 the item key `for` (revision 4; `--for TOKEN` narrows by it).
 
-Revision 5, patch 1. `item_sha256` of a ledger row is the hash of the scored item in its own document, compared with the plan item's own hash; `row_sha256`, where
+Revision 5, patch 2 (an item for a module says what it asks: `asks: change` on a proposal, `asks: attention` on a lead and a look; the parent line prints a proposed child as `<ID>: <text>`; `beside` is left out when it has no rows; a step scored `done-differently` that the plan lists under `Already done by record` is no disagreement). `item_sha256` of a ledger row is the hash of the scored item in its own document, compared with the plan item's own hash; `row_sha256`, where
 present, is compared with the guide's row. A ledger made before (the guide row's hash in `item_sha256`) is read without a false alarm, with one assumption;
 only a hash that matches neither is the gap `reads differently now from the item that was scored`. Only work gets a lead: a ledger row for an item whose kind has
 `acts: false` (a limit, a goal, an effect), or that the documents handed in do not hold as work, gets none and is not a row left unknown; one assumption says how
 many were set aside, and "rows left unknown" names each remaining item by its ID. Gaps with the same wording about several items are ONE gap with `items`, shown once
 under "Needs a person" with the IDs. A person's decision about a proposal is shown beside it (`Decided`: accept or reject, by whom) and LEARN applies nothing: the
-module the proposal is for does. A proposed child is listed once, on its lead's line (`Proposals: PRP-0001`), and each table's lines follow that table.
+module the proposal is for does. A proposed child is listed once, on its lead's line (`Proposals: PRP-0001: <its text>`), and each table's lines follow that table.
 
 An outcome never changes the item it names (revision 4, D5). Handed in with no ledger that scores the item, an outcome that says it was
 `done` goes beside the lead and a `proposed` row (`RET-<lead ID>`, cause kind `outcome`) suggests retiring the lead; the lead is retired

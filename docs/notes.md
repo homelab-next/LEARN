@@ -661,3 +661,20 @@ A1. **HUB's kit cannot be passed whole by a module that writes lessons.** The ru
 A2. **The tasks of a strategy are work.** With S2T's document not handed in, `T-01` to `T-06` are work by the shape of their IDs and are named under
     "rows left unknown" though the plan holds their steps. Handing in S2T's document makes them `task` items of a document; the lead stays.
 A3. **A proposal's `Change` and `About` are not in the text.** They are in the data block, for a program; the carried text says the same in words.
+
+## Following revision 5, patch 2
+
+Date: 2026-12-08. LEARN follows part 17, revision 5, patch 2 (HUB's "Revision 5.2", H1 to H7). The spine's `phasedoc.py` and the contract are HUB's
+again (only `phasedoc.py` changed; every import was relative); `describe --json` says `part17_patch: 2`. `learnlib/lint.py` is not touched.
+
+B1. **`asks` (H1).** A proposal carries `asks: change`; a lead and a look carry `asks: attention`. It is in the item hash, so the items of a
+    document made before 5.2 are read as they were and are not re-hashed; a new item has it.
+B2. **No empty `beside`.** `beside` is written only with at least one row, on a new item and on a carried one (the lead "Rows left unknown"
+    of a second cycle had `beside: []`).
+B3. **Done differently is done (E6).** A step the ledger scores `done-differently` that the plan lists under `Already done by record` is no
+    disagreement: no `GAP-lane-*` and no lead. A step scored `not-done` or `partly` under that lane still is the gap.
+B4. **"The plan of plans was not handed in" was wrong.** The gap was raised for a ledger row whose item the plan does not hold as an item (the
+    measure `credential-store-reads` of PLANS) although the plan was among the inputs. It is now raised only where no document of the library
+    was handed in (as for `s2t` in the walk, which is true).
+B5. **The kit (H2, H3).** The three lesson rules report `not run: this module writes the lessons`; a proposed child is on its parent's line as
+    `<ID>: <text>`, which the spine prints. A1 above is thereby closed.

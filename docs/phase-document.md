@@ -22,10 +22,11 @@ read, not done.
 | Key | On | Meaning |
 |---|---|---|
 | `for` | lead, look, proposal | the token of the module the item is addressed to (`plans`, `eval`, `s2t`, ...). It is in the item's hash. A receiving module reads every item with `for` = its token, whatever the state (`proposed` or `current`; `retired` is withdrawn) |
-| `group` | lead: `for <token>`; look and proposal: the ID of their lead | what the item is printed under. A `proposed` child is listed once, on its lead's line (`Proposals: PRP-0001, PRP-0002`) and under "Needs a person" |
+| `asks` | lead, look, proposal | what the item asks of the module it is `for` (5.2, in the hash): `change` on a proposal, `attention` on a lead and on a look. A receiver makes a row to decide only of `change`; `attention` is read once and shown under "For your attention" |
+| `group` | lead: `for <token>`; look and proposal: the ID of their lead | what the item is printed under. A `proposed` child is listed once, on its lead's line (`Proposals: PRP-0001: <its text>; PRP-0002: <its text>`) and under "Needs a person" |
 | `state` | all | `proposed` for a proposal and nothing else changes it here: LEARN never sets it to `current` or `retired` on a decision |
 | `shown` | proposal only | the two rows below |
-| `beside` | lead (and a proposal once decided) | what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
+| `beside` | lead (and a proposal once decided) | present only with at least one row (the key is left out otherwise); what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
 | `rests_on` | all | the inputs and IDs the item rests on: `{input: hash, id}` |
 | `concerns` | lead, proposal | what the plan item says it is about, one token each (`clear:T1053.005`, `scheduled-tasks`) |
 | `detail` | all | for programs only: `addressed_to:<token> <key>`; never printed |
@@ -96,6 +97,8 @@ A gap that says the same about several items is ONE gap with `items` (the IDs, p
 | `GAP-why-not-done`, `GAP-why-partly`, ... | `Not done, and nothing was noted about why.` (one item alone: `GAP-why-<library>-<item>`, with the item in its text) | the items |
 | `GAP-changed` | the items read differently now from the items that were scored | the items |
 | `GAP-guide-changed` | the guide rows the items were scored on read differently now | the items |
+| `GAP-lane-<library>-<item>` | the ledger scores a step `not-done`, `partly` or the like and the plan lists it under `Already done by record` (a step scored `done-differently` is no disagreement: it counts as done, E6) | |
+| `GAP-plan-<library>` | the plan of that library was not handed in (said only where NO document of the library was handed in: a ledger row for a measure, which the plan does not hold as an item, is no missing plan) | |
 | `GAP-rows-unknown` | N ledger rows are left unknown with nothing behind them | the items |
 
 ## What a ledger says about the hash
