@@ -69,6 +69,8 @@ PHASE = {
     # contract 17.7: what `phase` says about itself
     "inputs": ["phase-document", "record", "folder", "catalogue"],
     "item_kinds": ["lead", "look", "proposal"],
+    # 17.7, revision 5 E2: whether an operator can do an item of the kind and write an outcome against it; LEARN's items are all to be read
+    "kinds": [{"kind": "lead", "acts": False}, {"kind": "look", "acts": False}, {"kind": "proposal", "acts": False}],
     "id_shape": {"lead": "LED-[0-9]{4,}", "look": "LOK-[0-9]{4,}", "proposal": "PRP-[0-9]{4,}"},
     "same_thing": {
         "lead": "the same while it concerns the same item (or objective) of the same library (a lesson: the same improvement record ID; "
@@ -93,7 +95,7 @@ PHASE = {
 def build():
     return {
         "schema": contract.DESCRIBE, "contract": CONTRACT,
-        "part17_revision": phasedoc.REVISION,
+        "part17_revision": phasedoc.REVISION, "part17_patch": phasedoc.PATCH,
         "library": TOKEN, "version": __version__, "title": "Lessons learned: records, root causes and proposals",
         "schemas": {name: dict(rule) for name, rule in SCHEMAS.items()},
         "commands": [dict(command) for command in COMMANDS],
