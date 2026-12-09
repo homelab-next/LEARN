@@ -56,8 +56,8 @@ A traceback never reaches standard output.
 ## Phase: where to look
 
 `learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
-is the phase of the family's loop that comes after EVAL (family contract part 17, revision 4, `docs/contract-17.md`; `describe --json` says `part17_revision: 4`; what it does here is
-`docs/phase-spec.md`). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
+is the phase of the family's loop that comes after EVAL (family contract part 17, revision 5 patch 1, `docs/contract-17.md`; `describe --json` says `part17_revision: 5` and `part17_patch: 1`; what it does here is
+`docs/phase-spec.md`, and `docs/phase-document.md` is the hand-off for whoever reads the document: kinds, IDs, keys, `for`, the `Change` words). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
 act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
 done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each
 concerns. It never states a cause. A person or an agent works that out.
@@ -70,7 +70,7 @@ document the data allows and lists each gap with what would close it; handed not
 |---|---|
 | `lead` | one for each library item (or objective) that was not scored done or met, addressed to the library the ledger row names (leads are grouped by that library); the rows left unknown with nothing behind them are ONE lead. It rests on the plan item and the ledger rows of the item (an objective by its row, `<row>#<key>` where it has a key), and carries forward the plan item's `concerns` (each one token). It carries the item key `for`, the token of the module it is addressed to; what was handed in is BESIDE it (below) |
 | `look` | one more place to look under a lead (its `group` is the lead's ID) that LEARN names itself: what the plan item rests on, the item a lesson concerns |
-| `proposal` | a change to that library's content or plan, always `proposed` and never applied, and only where an issue or a lesson supports it; none for an item a superseding plan does not carry |
+| `proposal` | a change to that library's content or plan, always `proposed` and never applied, and only where an issue or a lesson supports it; none for an item a superseding plan does not carry. It carries `for` (the module it is for, which reads it in that state) and two `shown` rows a receiver reads as data: `Change` (`add-prerequisite`, `plan-first`, `reword`, `look-at-timing`, `other`) and `About` (the item it concerns in the receiver's document); the item's text is the free text |
 | `word` | the legend (`legend: true`): what a lead, a look and a proposal are; that a proposal changes nothing until a person takes it in the other module; that nothing here says why |
 
 What was handed in goes `beside` the lead (revision 3), as carried text with the hash of its input and the record's own ID: `Planned`
@@ -92,6 +92,14 @@ never written with `--out` (exit 2), and a view handed in to another call is nam
 under `phase.view` (the full list of readers). A receiving module matches a lead by the `concerns` it carries forward from the plan item, and reads
 the item key `for` (revision 4; `--for TOKEN` narrows by it).
 
+Revision 5, patch 1. `item_sha256` of a ledger row is the hash of the scored item in its own document, compared with the plan item's own hash; `row_sha256`, where
+present, is compared with the guide's row. A ledger made before (the guide row's hash in `item_sha256`) is read without a false alarm, with one assumption;
+only a hash that matches neither is the gap `reads differently now from the item that was scored`. Only work gets a lead: a ledger row for an item whose kind has
+`acts: false` (a limit, a goal, an effect), or that the documents handed in do not hold as work, gets none and is not a row left unknown; one assumption says how
+many were set aside, and "rows left unknown" names each remaining item by its ID. Gaps with the same wording about several items are ONE gap with `items`, shown once
+under "Needs a person" with the IDs. A person's decision about a proposal is shown beside it (`Decided`: accept or reject, by whom) and LEARN applies nothing: the
+module the proposal is for does. A proposed child is listed once, on its lead's line (`Proposals: PRP-0001`), and each table's lines follow that table.
+
 An outcome never changes the item it names (revision 4, D5). Handed in with no ledger that scores the item, an outcome that says it was
 `done` goes beside the lead and a `proposed` row (`RET-<lead ID>`, cause kind `outcome`) suggests retiring the lead; the lead is retired
 only by the next ledger that scores the item or by a person's decision, because EVAL's ledger is the accountable record. A plan step listed
@@ -108,6 +116,7 @@ learn phase learnlib/data/phase-examples/inputs/ledger-1.toml --made-at 2026-12-
 learn outcome new plans PLN-0004
 learn issue new plans PLN-0004 --phase plans
 learn phase --made-at yesterday   # exit 2: a time that is not a UTC time
+learn phase --help                # prints usage, exit 0; a catalogue snapshot may be handed in as an INPUT
 ```
 
 Exit codes of `phase`: 0 a document was made, whatever it lists as gap or assumption; 3 a document was made and an input could not

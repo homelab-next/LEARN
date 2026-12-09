@@ -1,0 +1,114 @@
+# The LEARN phase document: for whoever reads it
+
+This is the hand-off. `learn phase` writes ONE Markdown document (family contract part 17, `docs/contract-17.md`; the shape is
+`phase-document/1`, its last fenced block is the data). LEARN says where to look to find out why something was not done or not met, and
+proposes changes addressed to the module each concerns. It never states a cause and it never applies anything: a module reads a
+proposal, makes it its own `proposed` row, and a person decides there.
+
+## The item kinds and their IDs
+
+| Kind | ID | What it is | State |
+|---|---|---|---|
+| `lead` | `LED-0001` | one place where something was not done or not met: an item (or objective) the ledger did not score done or met, an issue that names no item, a lesson, or the one lead for rows left unknown. Everything handed in about it is `beside` it | `current`, then `retired` when the next ledger scores the item done or met |
+| `look` | `LOK-0001` | one further place to look under a lead that LEARN names itself: what the plan item rests on, the item a lesson concerns | `current` |
+| `proposal` | `PRP-0001` | a change addressed to a module, only where an issue or a lesson supports it | `proposed` until a person takes it in the module it is for |
+| `word` | `WORD-lead` ... | the legend (`legend: true`) | `current` |
+
+`acts` is false for all three of LEARN's kinds (`describe --json`: `phase.kinds`): nobody writes an outcome against a lead. A lead is
+read, not done.
+
+## The keys a reader uses
+
+| Key | On | Meaning |
+|---|---|---|
+| `for` | lead, look, proposal | the token of the module the item is addressed to (`plans`, `eval`, `s2t`, ...). It is in the item's hash. A receiving module reads every item with `for` = its token, whatever the state (`proposed` or `current`; `retired` is withdrawn) |
+| `group` | lead: `for <token>`; look and proposal: the ID of their lead | what the item is printed under. A `proposed` child is listed once, on its lead's line (`Proposals: PRP-0001, PRP-0002`) and under "Needs a person" |
+| `state` | all | `proposed` for a proposal and nothing else changes it here: LEARN never sets it to `current` or `retired` on a decision |
+| `shown` | proposal only | the two rows below |
+| `beside` | lead (and a proposal once decided) | what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
+| `rests_on` | all | the inputs and IDs the item rests on: `{input: hash, id}` |
+| `concerns` | lead, proposal | what the plan item says it is about, one token each (`clear:T1053.005`, `scheduled-tasks`) |
+| `detail` | all | for programs only: `addressed_to:<token> <key>`; never printed |
+| `carried` | proposal | the text is a handed-in text, as written; it is not looked at for words |
+
+## A proposal is data: `Change` and `About`
+
+Every proposal has two `shown` rows. The item's `text` is the free text (one line, carried from the issue or the lesson); the two rows
+are what the receiving module reads to apply it without reading prose.
+
+| Row | Value |
+|---|---|
+| `Change` | one of `add-prerequisite`, `plan-first`, `reword`, `look-at-timing`, `other` |
+| `About` | the ID of the item the change concerns in the receiving module's own document (`STEP-0001`); absent where LEARN does not know it (a lesson that names no item a catalogue shows) |
+
+What an issue kind gives:
+
+| Issue `kind` | `Change` | Text |
+|---|---|---|
+| `missing` | `add-prerequisite` | `Add to the prerequisites of <item>: <what>` |
+| `unclear` | `reword` | `Reword <item>: <what>` |
+| `blocked` | `plan-first` | `Plan first, before <item>: <what>` |
+| `slow` | `look-at-timing` | `Look at the timing suggestion of <item>: <what>` |
+| `wrong`, `other` | no proposal: the issue is beside the lead | |
+| a lesson (`improvement/1`) | `other` | `Change the content or plan of <library>: <the lesson's change>` |
+
+The kinds `add-prerequisite`, `plan-first` and `reword` change the module's item `About`; `look-at-timing` asks for a look at its timing;
+`other` is for a person to read. A module that does not know how to apply a word leaves its own row waiting and says so
+(`accepted, and this module does not know how to apply it: a person edits the input`).
+
+A real excerpt (the shipped example, `learnlib/data/phase-examples/documents/LEARN_20261208T090000Z.md`, data block; hashes shortened):
+
+    {"id": "PRP-0001", "kind": "proposal", "state": "proposed", "for": "plans", "group": "LED-0003", "carried": true,
+     "text": "Add to the prerequisites of PLN-0004: The directory team had not been asked for the list.",
+     "shown": [{"label": "Change", "text": "add-prerequisite"}, {"label": "About", "text": "PLN-0004"}],
+     "rests_on": [{"input": "0e33...", "id": "PLN-0004"}, {"input": "fa4a...", "id": "R-04"}, {"input": "58bd...", "id": "iss-8e49f1281e48"}],
+     "detail": "addressed_to:plans prop plans PLN-0004 iss-8e49f1281e48", "sha256": "9c8e..."}
+
+and its row under `proposed` (the cause is the issue, by its hash):
+
+    {"id": "PRP-0001", "item": null, "change": "added", "carried": true,
+     "text": "Add to the prerequisites of PLN-0004: The directory team had not been asked for the list.",
+     "cause": {"kind": "issue", "input": "58bd...", "name": "issue-1.toml"}}
+
+The receiving module reads it as a lesson (`read`: `{kind: lesson, input: <this document's data hash>, id: PRP-0001, effect: proposed}`)
+and makes its own `proposed` row caused by `{kind: lesson, input, id}`.
+
+## A decision about a proposal
+
+A person's decision is a `phase-decision/1` whose `about` is `{library: learn, item: PRP-0001, item_sha256: <the proposal's own hash>}`
+(`hub decision new LEARN-DOCUMENT PRP-0001` fills it). The module the proposal is for applies it: accept applies the change, reject
+removes its row. LEARN applies nothing: the next LEARN document shows the decision beside the proposal and nothing else.
+
+    beside: {"label": "Decided", "text": "accept, person:owner, 2026-12-21", "input": "<the decision's hash>", "id": "<the decision's id>"}
+
+The text is `<accept or reject>, <by whom>, <date>`, carried as the record says it. The proposal stays `proposed` with the hash it had;
+its decision is `read` with the effect `nothing-to-change`; a decision whose `item_sha256` is not the proposal's hash is `stale`; a
+decision by a `model:` or a `persona:` counts for nothing (`counts-for-nothing`, and `unused` with `fault: false`) and shows no
+`Decided` row. A proposal goes when its lead is retired by a ledger that scores the item done or met.
+
+## The gaps
+
+A gap that says the same about several items is ONE gap with `items` (the IDs, plain tokens, none twice); "Needs a person" shows it once,
+`<text>: STEP-0002, STEP-0003`:
+
+| Gap ID | Says | `items` |
+|---|---|---|
+| `GAP-why-not-done`, `GAP-why-partly`, ... | `Not done, and nothing was noted about why.` (one item alone: `GAP-why-<library>-<item>`, with the item in its text) | the items |
+| `GAP-changed` | the items read differently now from the items that were scored | the items |
+| `GAP-guide-changed` | the guide rows the items were scored on read differently now | the items |
+| `GAP-rows-unknown` | N ledger rows are left unknown with nothing behind them | the items |
+
+## What a ledger says about the hash
+
+`item_sha256` of a ledger row is the hash of the scored item in ITS OWN document (the plan's step), and `row_sha256` is the hash of the
+guide's row. A ledger made before revision 5 holds the guide row's hash in `item_sha256` and has no `row_sha256`: where `item_sha256`
+equals the guide row's hash it is read as such, with one assumption (`ASM-older-ledger`) and no gap. Only a hash that matches neither is
+the gap `reads differently now from the item that was scored`.
+
+## What is set aside
+
+A ledger row whose item is not work an operator can do (its kind has `acts: false` in the registry: a limit, a goal, an effect; or the
+documents handed in do not hold it as an item that acts) gets no lead and is not counted among the rows left unknown. One assumption
+(`ASM-not-work`) says how many were set aside and why. "Rows left unknown" then names, each by its ID, only items that can be done and have
+nothing behind them. A measure row is read whatever the kind of the item that carries it; an issue logged against such an item still makes
+its lead.

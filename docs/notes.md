@@ -590,3 +590,74 @@ Y1. **A proposal is still printed in its lead's table.** `phasedoc.render` print
     nothing was added. A renderer that listed a `proposed` item by ID only in section 3 would remove the repeat.
 Y2. **The retire suggestion is a row to a lead, not an item.** It has no item of its own (a change to an existing item has an ID no item
     has, 17.5), so it is read in sections 2 and 6 only.
+
+## Following revision 5
+
+Date: 2026-12-08. LEARN now follows part 17, revision 5, patch 1 (`docs/contract-17.md`, HUB's E1 to E10 and 5.1). The spine
+(`phasedoc.py`, `records.py`, `inputs.py`, `registry.py`, `canon.py`, `text.py`, `danger.py` and the registry file) and the contract are HUB's
+again, unchanged (every import was already relative; `tests/test_spine.py` holds them equal). `describe --json` says `part17_revision: 5`,
+`part17_patch: 1` and `phase.kinds` as `{kind, acts}` for `lead`, `look` and `proposal`, all false, as HUB's registry has them (a test holds
+the two equal). `learnlib/lint.py` is not touched. `docs/phase-document.md` is new: the hand-off for whoever reads a LEARN document.
+
+**What changed**
+
+Z1. **The hash is the item's (E3).** `item_sha256` of a ledger row is compared with the plan item's own hash and, where the row has it,
+    `row_sha256` with the guide's row. Where `item_sha256` is neither the plan item's hash nor present but equals the guide row's hash, the ledger
+    is an older one: it is read without a gap and ONE assumption (`ASM-older-ledger`) says how many rows are of that shape. Only a hash that
+    matches neither is the gap `reads differently now from the item that was scored`; a guide row that reads differently from its `row_sha256` is
+    `GAP-guide-changed`. Without the guide handed in an older ledger cannot be told from a changed item, so it is the gap (the guide's own gap
+    already says it is missing). The three false `GAP-changed-*` rows of the walk are gone.
+Z2. **Only work gets a lead (E2).** A ledger row of kind `row` whose item has `acts: false` in the registry (a limit, a goal, an effect), or
+    that a document of its library handed in does not hold as work, gets no lead and is not a row left unknown; one assumption
+    (`ASM-not-work`) counts the rows not scored done or met that were set aside. Where no document of the library was handed in, the shape
+    of the ID decides (`E-01` is an effect: set aside; `T-01` is a task: work) and a shape that fits no kind is taken as work, not guessed
+    away. A measure row and an objective row are read whatever the kind of the item they name, and an issue logged against such an item still makes
+    its lead. "Rows left unknown" names every item by its ID, one `beside` row each: the cap of eight is gone, because a count would drop
+    content. The gap `GAP-rows-unknown` carries the same IDs as `items`.
+Z3. **One gap, many items (E5).** Gaps with the same wording about different items are ONE gap with `items`: `GAP-why-not-done` (`not done, and
+    nothing was noted about why`), `GAP-why-no-value` (the measures nobody measured), `GAP-changed`, `GAP-guide-changed`. One item alone is
+    the gap it always was (`GAP-why-plans-PLN-0006`, with the item in its text). "Needs a person" shows the gap once, `<text>: M-01, M-02`.
+Z4. **The hand-off (E1).** A proposal stays `proposed` with `for` = the module it is for; the receiving module reads it in that state. It has two
+    `shown` rows, `Change` (`add-prerequisite`, `plan-first`, `reword`, `look-at-timing`, `other`) and `About` (the item in the receiver's
+    document); its text is the free text. A person's decision about it is shown beside it (`Decided`: `accept, person:owner, 2026-12-21`) and
+    its `read` effect is `nothing-to-change`: LEARN applies nothing, the module the lesson is for does. A model's or a persona's decision counts
+    for nothing, as before; a decision with another hash is `stale`.
+Z5. **Layout 4.1.** There was no workaround in the code to remove: a proposal's `group` was always its lead, and the spine now prints it once.
+    The document looks like this. Section 2 lists each proposal once (`proposal | PRP-0001 | Take or leave: ...`). Section 3 has, for each
+    module a lead is addressed to, a table of its leads (and looks, with their `Kind` and `Concerns`) with NO row for a proposal; the line
+    under that table is `LED-0003: Planned: ...; Scored: ...; Issue: ...; Proposals: PRP-0001`, so each table's lines follow that table. A
+    proposal is a row again only in section 6, under "Proposed, not applied". The `Change` and `About` rows are in the data block: a proposed
+    child has no cells of its own in the text.
+Z6. **Help and catalogues (E8).** `learn phase --help` prints usage and exits 0 (it did); a catalogue snapshot handed in as an input is a row of
+    `built_from`, no fault, the same exit; a snapshot with no `content_sha256` is set aside with `fault: false` rather than refused (the
+    strict reading of `learn propose --catalogue` is unchanged).
+Z7. **The rule `none-for-this-module` is not LEARN's to keep.** Both checkers accept that row only from a module other than LEARN. A document of LEARN
+    handed in beside the one LEARN revises is `unused` (`an earlier document of this module`, `fault: false`), which is how LEARN says it
+    holds nothing it reads; no `read` row is written for it, because both checkers reject one.
+
+**Numbers.** The shipped examples, made again (`python3 -m tests.make_phase_examples --ship`): 115 and 121 lines before, 111 and 119 now;
+rows under "Needs a person": 7 and 5 before, 7 and 5 now (the example has one step with nothing noted about it, so the pooling does not show in it;
+it is shown in `tests/test_phase_r5.py`). All 15 items of cycle 2 have the hash they had in cycle 1. The walk of `tests/loop/run_loop.py`
+(HUB, read only, five real libraries): LEARN cycle 1, 147 lines before and 136 now, "Needs a person" 15 rows before and 5 now; "rows left
+unknown" 18 before, 7 now (`STEP-0003`, `T-01` to `T-06`); 21 of the 22 items of cycle 2 have their cycle-1 hash. The committed
+walk of HUB (EVAL's old ledger, `item_sha256` the guide row's hash, 13 rows) read by LEARN now: no `GAP-changed-*`, `ASM-older-ledger`,
+`ASM-not-work` (11 rows: four limits, three effects, four legend words), "rows left unknown" 7, "Needs a person" 5.
+
+**Tests.** `tests/test_phase_r5.py` is new (25 tests: the hash, only work, one gap, the hand-off, the decision, help and catalogues, the kit).
+Existing tests changed because a ruling changed, none loosened: the three that said `part17_revision` was 4 say 5 (and 1); the keys of `describe`
+gain `kinds`; the test that said no item has a `shown` row says only a proposal has two, `Change` and `About`; the test that a person's accept
+makes a proposal `current` now says it stays `proposed`, shows `Decided` and applies nothing. The cross test over EVAL's shipped ledgers stays and
+passes with EVAL's present examples (the old and the new ledger shape are both read in `test_phase_r5.py`).
+
+**What is still awkward**
+
+A1. **HUB's kit cannot be passed whole by a module that writes lessons.** The rules `a-lesson-for-this-module-is-proposed-and-a-persons-accept-applies-it`
+    and `a-models-decision-about-a-lesson-counts-for-nothing` hand LEARN a LEARN-shaped document with an item for `learn` and ask for a `read`
+    row about it; both checkers read "another module" as another library, and reject that row for a document of LEARN's own library. And
+    `legend-after-the-work` asks for a table row for every item, which a proposed child no longer has (4.1). `test_the_kit_runs_clean_against_learn_phase`
+    (unchanged) therefore fails on those three rules; `TheKit` in `test_phase_r5.py` runs the kit on a cycle whose issues propose nothing and
+    holds every other rule, `phase-help-works` and `a-catalogue-is-an-input` included. A decision for HUB's kit: leave the lesson rules out for the
+    module that writes the lessons, and make the legend rule skip a proposed child.
+A2. **The tasks of a strategy are work.** With S2T's document not handed in, `T-01` to `T-06` are work by the shape of their IDs and are named under
+    "rows left unknown" though the plan holds their steps. Handing in S2T's document makes them `task` items of a document; the lead stays.
+A3. **A proposal's `Change` and `About` are not in the text.** They are in the data block, for a program; the carried text says the same in words.

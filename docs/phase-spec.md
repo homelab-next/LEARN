@@ -18,8 +18,9 @@ module each concerns.
 | Same across cycles | a lead is the same while it concerns the same item |
 | Recommends | where to look first: the issues logged against the item, in order of time |
 | Assumes | nothing about why. It never states a cause. |
-| Gaps it states | a ledger row not done with no issue logged and no reason given; a lead that names no library item; a ledger with rows left unknown |
-| Hands on | each receiving module reads the leads addressed to it; one that changes nothing is one line |
+| Gaps it states | a ledger row not done with no issue logged and no reason given; a lead that names no library item; a ledger with rows left unknown; an item or a guide row that reads differently now from what was scored. Several items with the same wording are ONE gap with `items` |
+| Hands on | each receiving module reads what is addressed to it (`for`), in the state `proposed`, and applies it itself; a proposal carries `Change` and `About` as data (`docs/phase-document.md`). A person's decision about a proposal is shown beside it and applied nowhere here |
+| Only work gets a lead | a ledger row for an item whose kind has `acts: false`, or that no document handed in holds as work, gets no lead and is not a row left unknown; one assumption counts them |
 
 **What changes from today.** LEARN's intake, grouping and proposals stay. `phase` is new and reads the ledger, which
 nothing reads today.
