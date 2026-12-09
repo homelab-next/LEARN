@@ -15,7 +15,7 @@ LANE = "Already done by record"
 class ForKey(Case):
     def test_every_lead_look_and_proposal_carries_for_in_its_hash_and_the_legend_has_none(self):
         data, text, _ = make(self.paths)
-        self.assertEqual(describe.build()["part17_revision"], 5)
+        self.assertEqual(describe.build()["part17_revision"], 6)
         for item in data["items"]:
             if item.get("legend"):
                 self.assertNotIn("for", item)

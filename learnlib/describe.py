@@ -89,6 +89,8 @@ PHASE = {
     "forms": ["outcome new LIBRARY ITEM", "issue new [LIBRARY ITEM]"],
     # 17.3, A8: `--for TOKEN` prints a view of the document for one module; it is never written with --out
     "view": {"option": "--for", "values": sorted(REGISTRY.modules)},
+    # revision 6: a decision counts when a person made it or when a list of authorized actions at the level in force allows its maker
+    "decisions": "delegable",
 }
 
 
