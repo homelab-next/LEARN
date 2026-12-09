@@ -217,7 +217,7 @@ and what it does not prove.
 ## Documents
 
 `docs/design.md` is the design, `docs/decisions.md` the decisions it rests on, `docs/plan.md` the build plan,
-`docs/contract.md` the family's shared contract (copied unchanged), `docs/notes.md` the points the design left open and how they
+`docs/contract-17.md` part 17 of the family contract (HUB's copy, kept equal while HUB reports the same revision and patch; the rest of HUB's contract is HUB's and is no longer copied here), `docs/notes.md` the points the design left open and how they
 were settled in the build, `docs/context.md` the private overlay, `docs/testing.md` the tests. `NOTICE` names the third-party
 names used.
 

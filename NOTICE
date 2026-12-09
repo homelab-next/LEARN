@@ -3,7 +3,7 @@ Copyright 2026 the LEARN authors. Licensed under the Apache License, Version 2.0
 
 Third-party names used in this repository, for identification only:
 
-- MITRE ATT&CK is a trademark of The MITRE Corporation. The shared contract (docs/contract.md) mentions it, and the invented
+- MITRE ATT&CK is a trademark of The MITRE Corporation. The family contract part (docs/contract-17.md) may mention it, and the invented
   examples use identifiers shaped like its technique and mitigation IDs (T1003.001, M1042). No MITRE content is included, and the
   items the examples name are invented.
 

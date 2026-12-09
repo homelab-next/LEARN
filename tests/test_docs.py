@@ -53,9 +53,9 @@ class Readme(unittest.TestCase):
     def test_the_design_points_file_exists(self):
         self.assertIn("Design points settled while building", (REPO / "docs" / "notes.md").read_text(encoding="utf-8"))
 
-    def test_the_shared_contract_is_the_familys_unchanged(self):
-        text = (REPO / "docs" / "contract.md").read_text(encoding="utf-8")
-        self.assertTrue(text.startswith("# The library contract"))
+    def test_the_hub_contract_text_is_read_from_hub_and_not_copied(self):
+        self.assertFalse((REPO / "docs" / "contract.md").exists())
+        self.assertIn("HUB", (REPO / "README.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
