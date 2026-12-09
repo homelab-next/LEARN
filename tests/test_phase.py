@@ -624,7 +624,7 @@ class Describe(unittest.TestCase):
         said = describe.build()
         self.assertEqual(set(said["phase"]) - {"forms"}, set(["inputs", "item_kinds", "id_shape", "same_thing", "catalogues", "siblings",
                                                              "reference_content", "case_work", "complete_input", "view", "kinds", "decisions"]))
-        self.assertEqual((said["part17_revision"], said["part17_patch"]), (6, 0))
+        self.assertEqual((said["part17_revision"], said["part17_patch"]), (6, 1))
         self.assertEqual(said["phase"]["kinds"], [{"kind": k, "acts": False} for k in said["phase"]["item_kinds"]])
         self.assertEqual(said["phase"]["view"]["option"], "--for")
         self.assertTrue(set(said["phase"]["view"]["values"]) <= set(REGISTRY.modules))

@@ -1,6 +1,7 @@
 """Revision 6 of part 17: a delegate's decision, and what LEARN adds (docs/revision-6.md, sections 4, 5 and 7). Every name here is invented; every text of a
 list, a level or a decision is hostile data."""
 import json
+import re
 import unittest
 
 from learnlib import phase
@@ -254,9 +255,16 @@ class SameItem(unittest.TestCase):
         phase.same_item(final, changes, proposed, ctx)
         beside = final["LED-0001"]["beside"]
         self.assertEqual([r["label"] for r in beside], ["Also about this item", "Also about this item"])
-        self.assertEqual(sorted(r["text"] for r in beside), ["LED-0001: A lead.", "RET-LED-0001: Retire LED-0001: say so."])
+        self.assertEqual(sorted((r["id"], r["text"]) for r in beside), [("LED-0001", "A lead."), ("RET-LED-0001", "Retire LED-0001: say so.")])
+        self.assertTrue(all(set(r) == {"label", "id", "text"} for r in beside))               # no `input`: the rows are of this document
         (gap,) = ctx.gaps.values()
-        self.assertEqual((gap["text"], gap["for"], gap["items"]), ("these concern the same item and may not all be wanted", "person", ["LED-0001"]))
+        self.assertEqual((gap["text"], gap["for"], gap["items"]), ("these concern the same item and may not all be wanted", "person", ["LED-0001", "RET-LED-0001"]))
+
+    def test_a_gap_is_raised_only_while_a_row_waits_and_a_carried_row_is_dropped(self):
+        final, changes, proposed = self.rows()
+        ctx = phase.Ctx()
+        phase.same_item(final, changes, {}, ctx)                  # nothing waits (and one row alone)
+        self.assertEqual(ctx.gaps, {})
 
     def test_one_row_or_rows_about_different_items_say_nothing(self):
         final, changes, proposed = self.rows()
@@ -265,5 +273,45 @@ class SameItem(unittest.TestCase):
         self.assertEqual((ctx.gaps, final["LED-0001"].get("beside")), ({}, None))
 
 
+class ConcernsNamesTheItem(unittest.TestCase):
+    """Patch 1, P2: a lead or a proposal about an existing item of the module it is for names it in `concerns` as `<token>:<ID>`; the `About` row stays."""
+
+    def setUp(self):
+        self.dir = tmp(self)
+
+    def about(self, item):
+        return next((r["text"] for r in item.get("shown", []) if r["label"] == "About"), "")
+
+    def test_the_prerequisite_and_reword_proposals_and_their_lead_name_the_step(self):
+        paths, _, _ = fx.first_cycle(self.dir)
+        data, _, _ = make(paths)
+        proposals = [i for i in items_of(data, "proposal") if i.get("for") == "plans" and self.about(i)]
+        self.assertTrue(proposals)
+        for item in proposals:
+            self.assertIn(f"plans:{self.about(item)}", item["concerns"])
+        for lead in items_of(data, "lead"):
+            if lead["detail"].startswith("addressed_to:plans lead plans PLN-"):
+                self.assertTrue(any(c.startswith("plans:PLN-") for c in lead["concerns"]), lead["id"])
+
+    def test_the_intent_leads_name_the_item_and_the_retire_proposal_names_the_step_it_would_retire(self):
+        paths, _, _ = fx.small_cycle(self.dir, scores={**fx.SMALL}, intents=fx.SMALL_INTENTS)
+        data, _, _ = make(paths)
+        for lead in items_of(data, "lead"):
+            if lead.get("for") == "plans" and "intent" in lead["text"]:
+                self.assertIn("plans:" + re.search(r"PLN-\d+", lead["text"]).group(0), lead["concerns"])
+        retire = [i for i in items_of(data, "proposal") if i["text"].startswith("Look at retiring")]
+        self.assertTrue(retire)
+        for item in retire:
+            self.assertEqual(item["concerns"].count(f"plans:{self.about(item)}"), 1)
+            self.assertTrue(self.about(item))
+
+    def test_a_lesson_that_names_no_item_a_catalogue_shows_names_no_existing_item(self):
+        paths, _, _ = fx.first_cycle(self.dir)
+        data, _, _ = make(paths)
+        lesson = next(i for i in items_of(data, "lead") if "lesson" in i["text"])
+        self.assertFalse([c for c in lesson.get("concerns", []) if c.startswith("plans:")])
+
+
 if __name__ == "__main__":
     unittest.main()
+

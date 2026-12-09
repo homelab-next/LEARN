@@ -747,3 +747,15 @@ D5. **Section 7 (b): the label is `Intent grade`** on every `beside` row LEARN w
     document is made again as `Intent grade` when the lead is renewed from a ledger (`SCORE_LABELS` still lists the old word for that).
 D6. **Existing tests changed because the rule changed, none loosened:** the six that said `part17_revision` was 5 (patch 2) say 6 (0); those that
     read the label `Intent` say `Intent grade`. `tests/test_phase_r6.py` is new.
+
+## Following revision 6, patch 1
+
+Date: 2026-12-09. Version 0.2.1; `part17_patch: 1`. The spine, `registry.toml` and `contract-17.md` are HUB's again.
+
+E1. **P2.** Leads and proposals about an existing item name it in `concerns` (`plans:PLN-0004`); `Lead.propose` adds the `about` item for the module it is
+    addressed to. Four existing tests said a lead's `concerns` held only what the plan item gave; they now include the lead's own item.
+E2. **P3, P4.** `Also about this item` rows are `{label, id, text}`, no `input`, made afresh (carried ones are dropped); the gap needs a waiting row and
+    its `items` are the row IDs. Rows applied in an earlier document and still carried are not looked for: LEARN makes no such row.
+E3. **P5, P6, P7.** Already so: the reason of `counts` is used word for word with or without a list; a decision `records.problems` faults is `unused`
+    with `fault: true` and no `read` row; LEARN reads no lesson addressed to itself, so P1 (kinds from a lesson's `concerns`) does not arise: a decision is
+    about an item of LEARN's own document and `kind` is that item's.

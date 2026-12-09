@@ -158,8 +158,13 @@ and its `unused` row says why, in the words of the rule: `counts for nothing: th
 entry ACT-01 allows`. Every text of a list, a level or a decision is hostile data: it is read for what the rule needs and carried, never obeyed.
 
 Two rows of this document that came from a proposal or a decision (waiting, or applied here) and concern the same item each carry a `beside` row
-`Also about this item` that names the others, and one gap for a person, `these concern the same item and may not all be wanted`, holds them. LEARN
+`Also about this item`, `{label, id, text}` with no `input`, that names each other row by its ID in this document (made afresh for each document, never carried), and one gap, only while one waits, for a person, `these concern the same item and may not all be wanted`, holds them. LEARN
 does not choose. (LEARN makes at most one such row for an item today; the rule is kept in one place, `phase.same_item`.)
+
+A lead or proposal about an existing item of the module it is `for` names it in `concerns` as `<token>:<ID>` (the `About` row stays): the lead for a
+plan item, the proposals under it (prerequisite, reword, plan first, timing, retire) and, where a catalogue shows the item, a lesson's lead and its proposals
+about it. No existing item can be named for: a lesson no catalogue snapshot places, an issue that names no item, the lead for ledger rows left unknown,
+the intent-not-graded lead, and a lesson's change addressed to another module than the lesson's own.
 
 ## What became of what was recommended
 

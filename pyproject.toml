@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "learnlib"
-version = "0.2.0"
+version = "0.2.1"
 description = "Lessons learned: records of what went wrong or right, grouped by root cause, with proposals a person accepts or rejects. Records only."
 readme = "README.md"
 requires-python = ">=3.11"

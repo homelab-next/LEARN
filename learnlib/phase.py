@@ -97,6 +97,7 @@ ORIGIN_WORDS = (*records.ORIGINS, "not stated")
 APPROVED, MODIFIED, REJECTED = "recommended-approved", "recommended-modified", "recommended-rejected"
 LOOK_SHARE, LOOK_OVER = (7, 10), 5                    # a share of 0.7 or more over at least 5 decisions that something was recommended
 ORIGIN_LOOK = "most of what was recommended to {maker} was approved as it stood: look at whether it is being examined."
+ALSO = "Also about this item"                        # made afresh for each document, never carried (revision 6, patch 1, P3)
 NO_WHY = "not done, and nothing was noted about why"
 GUIDE = "eval"
 NEEDS = "a filled eval-ledger/1 with its guide, the phase-issue/1 records logged, and the phase documents it concerns"
@@ -191,8 +192,9 @@ class Lead:
     def propose(self, sub, text, to, rests, cause, change="other", about=None, carried=True):
         """A proposal for the module `to`. `change` and `about` are what the receiver needs to apply it as data (E1): the kind of change, and
         the ID of the item it concerns in the receiver's own document."""
+        named = [f"{to}:{about}"] if about and one_concern(f"{to}:{about}") else []       # P2: the existing item it is about, as the receiver reads it
         if self.proposes:
-            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=carried, cause=cause, concerns=self.concerns,
+            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=carried, cause=cause, concerns=[*self.concerns, *named],
                                      shown=[("Change", change), ("About", about or "")]))
 
 
@@ -582,7 +584,7 @@ def side(label, text, inp, ident=None, name=None, ctx=None):
     return row
 
 
-SCORE_LABELS = ("Planned", "Scored", "Reason", "Intent grade", "Intent")   # the labels of the beside rows a ledger gives and a plan item gives: made again from the ledger
+SCORE_LABELS = ("Planned", "Scored", "Reason", "Intent grade", "Intent", ALSO)   # the labels of the beside rows a ledger gives and a plan item gives: made again from the ledger
 
 
 def score_rows(held, ctx, rows):
@@ -643,7 +645,8 @@ def item_lead(held, ctx, lib, item, rows, g):
         side_rows.append(side("Outcome", f"{rec['result']}, {rec['by']}: " + (rec.get("what") or "no account was given"), out["inp"], rec.get("id"), ctx=ctx))
     combo = held.combo(rows)
     lead = Lead(f"{lib} {item}", lib, INTENT_LEAD[combo].format(item=item, lib=lib) if combo else f"Look into {item} of {lib}.", base, ctx=ctx,
-                causes=causes_of(held, rows, g["issues"], g["outcomes"]), beside=side_rows, concerns=concerns_of(plan, lib),
+                causes=causes_of(held, rows, g["issues"], g["outcomes"]), beside=side_rows,
+                concerns=concerns_of(plan, lib) + ([f"{lib}:{item}"] if dropped is None and one_concern(f"{lib}:{item}") else []),
                 proposes=dropped is None)
     if not base and g["issues"] and dropped is None:                # nothing but issues behind the lead: it rests on the issues
         lead.base = [(i["inp"].sha256, i["lesson"]) for i in g["issues"]]
@@ -760,6 +763,7 @@ def lesson_lead(held, ctx, lesson):
         named = found if checked else None
     lead = Lead(f"{lib} lesson:{ident}", lib, f"Look into the lesson {ident} for {lib}.", rest, label=f"lesson {ident}", ctx=ctx,
                 causes=[cite(held, "record", inp, lesson["rec"])],
+                concerns=[f"{lib}:{named}"] if named and carriable(named) and one_concern(f"{lib}:{named}") else [],
                 beside=[side("Lesson", f"by {src['author']} ({src['kind']}): {src['subject']}", inp, ident, ctx=ctx),
                         side("Says", src["lessons"], inp, ident, ctx=ctx)])
     if named:
@@ -860,7 +864,7 @@ def build(loaded, case, made_at):
 
     final = {i: dict(item) for i, item in old_items.items()}
     for item in final.values():
-        set_beside(item, item.get("beside") or [])
+        set_beside(item, [r for r in item.get("beside") or [] if r["label"] != ALSO])
     changes, proposed = {}, {r["id"]: dict(r) for r in (old or {}).get("proposed", [])}
     first = old is None
     stuck = {}
@@ -1240,40 +1244,33 @@ def origin_rows(counts, ctx):
 
 
 def same_item(final, changes, proposed, ctx):
-    """Revision 6, section 5: two or more rows of this document that came from a proposal or a decision (waiting, or applied here) and concern the
-    same item each carry a `beside` row `Also about this item` that names the others, and ONE gap for a person holds them. Nothing here
-    chooses between them. A waiting row concerns the item it changes, else itself; an applied row, the item it changed."""
+    """Revision 6, section 5 (patch 1, P3, P4): two or more rows of this document that came from a proposal or a decision and concern the same
+    item (waiting, or applied here) each carry a `beside` row `Also about this item`, `{label, id, text}` with no `input`, naming each other row by its
+    ID in THIS document; ONE gap for a person holds them, while at least one waits. Made afresh for every document. Nothing here chooses between
+    them. A waiting row concerns the item it changes, else itself; an applied row, the item it changed."""
     rows = {}
     for row in proposed.values():
-        rows.setdefault(row["item"] or row["id"], {})[row["id"]] = (row["text"], row["cause"])
+        rows.setdefault(row["item"] or row["id"], {})[row["id"]] = (row["text"], True)
     for row in changes.values():
         if row["cause"].get("kind") in ("decision", "proposal"):
-            item = final.get(row["item"], {})
-            rows.setdefault(row["item"], {})[row["item"]] = (item.get("text", ""), row["cause"])
-    ids = []
+            rows.setdefault(row["item"], {})[row["item"]] = (final.get(row["item"], {}).get("text", ""), False)
+    ids, waits = [], False
     for concerned, held in sorted(rows.items()):
         if len(held) < 2 or concerned not in final:
             continue
-        ids += sorted({n if n in final else concerned for n in held})
+        waits = waits or any(w for _, w in held.values())
+        ids += sorted(held)
         beside = {}
         for name in sorted(held):
             target = name if name in final else concerned
-            for other, (said, cause) in sorted(held.items()):
-                if other != name:
-                    beside.setdefault(target, {})[other] = side("Also about this item", f"{other}: {said}", Handed(cause.get("input")), ctx=ctx)
-        for target, rows_ in beside.items():
-            set_beside(final[target], [r for r in final[target].get("beside", []) if r["label"] != "Also about this item"]
-                       + [r for _, r in sorted(rows_.items()) if r])
-    if ids:
+            for other, (said, _) in sorted(held.items()):
+                if other != name and said.strip():
+                    beside.setdefault(target, {})[other] = {"label": ALSO, "id": other, "text": ctx.fit(said, "a row")}
+        for target, found in beside.items():
+            set_beside(final[target], [r for r in final[target].get("beside", []) if r["label"] != ALSO] + [r for _, r in sorted(found.items())])
+    if ids and waits:
         ctx.gap("GAP-same-item", "these concern the same item and may not all be wanted", "a person decides which of them is wanted", "person")
         ctx.gaps["GAP-same-item"]["items"] = sorted(set(ids))
-
-
-class Handed:
-    """The hash of an input, standing where `side` wants an input."""
-
-    def __init__(self, sha256):
-        self.sha256, self.name = sha256, "a handed-in record"
 
 
 def intent_count(held):

@@ -160,8 +160,8 @@ class Concerns(Case):
         given = [plan_path, guide_path, led, issue]
         out, _, _ = make(given)
         lead = lead_of(out, "plans PLN-0004")
-        self.assertEqual(lead["concerns"], ["hunt:T1059", "plans:PLN-0001", "reporting"])
-        self.assertEqual(lead_of(out, "plans PLN-0003").get("concerns"), None)
+        self.assertEqual(lead["concerns"], ["hunt:T1059", "plans:PLN-0001", "plans:PLN-0004", "reporting"])
+        self.assertEqual(lead_of(out, "plans PLN-0003").get("concerns"), ["plans:PLN-0003"])
         proposal = next(i for i in items_of(out, "proposal") if "PLN-0004" in i["detail"])
         self.assertEqual(proposal["concerns"], lead["concerns"])
         self.assertNotIn("concerns", " ".join(i.get("detail", "") for i in out["items"]))
