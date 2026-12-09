@@ -30,20 +30,21 @@ def hub_part17():
 
 
 def consistent(ours, theirs, where):
-    """What in `ours` is not in `theirs` or differs; a list of tables is matched by its `token`, and `theirs` may hold more."""
+    """What in `ours` is not in `theirs` or differs. A list is CONTAINED in HUB's: a table list is matched by its `token`, a list of
+    plain values by each value; `theirs` may hold more. Nested tables follow the same rule; every other value must be equal."""
     if isinstance(ours, dict) and isinstance(theirs, dict):
         out = []
         for key, value in ours.items():
             out += [f"{where}.{key} is not in HUB's"] if key not in theirs else consistent(value, theirs[key], f"{where}.{key}")
         return out
-    if isinstance(ours, list) and isinstance(theirs, list) and all(isinstance(v, dict) for v in ours + theirs):
-        if all("token" in v for v in ours + theirs):
+    if isinstance(ours, list) and isinstance(theirs, list):
+        if all(isinstance(v, dict) and "token" in v for v in ours + theirs):
             held = {v["token"]: v for v in theirs}
             out = []
             for v in ours:
                 out += [f"{where}[{v['token']}] is not in HUB's"] if v["token"] not in held else consistent(v, held[v["token"]], f"{where}[{v['token']}]")
             return out
-        return [f"{where}[{n}] is not in HUB's" for n, v in enumerate(ours) if v not in theirs]
+        return [f"{where}[{v}] is not in HUB's" for v in ours if v not in theirs]
     return [] if ours == theirs else [f"{where} differs"]
 
 
@@ -72,6 +73,7 @@ class SpineEqualsHub(unittest.TestCase):
         cases = {
             "extra": (text + '\n[[module]]\ntoken = "zzz"\nname = "ZZZ"\npackage = "zzz"\ncommand = "zzz"\nlanguage = "python"\nstatus = "built"\n'
                       'title = "an entry HUB does not hold"\naliases = []\nschemas = []\n[module.kinds]\n[module.acts]\n', "is not in HUB's"),
+            "item": (text.replace('schemas = ["eval-ledger/1"]', 'schemas = ["eval-ledger/1", "zzz-not-in-hub/1"]', 1), "is not in HUB's"),
             "differs": (text.replace('name = "LEARN"', 'name = "LEARNING"', 1), "differs"),
         }
         for name, (doctored, said) in cases.items():
@@ -81,6 +83,11 @@ class SpineEqualsHub(unittest.TestCase):
                 path.write_text(doctored, encoding="utf-8")
                 found = consistent(entries(path), theirs, "registry")
                 self.assertTrue(found and all(said in line for line in found), found)
+        shorter = folder / "shorter.toml"
+        shorter_text = text.replace('schemas = ["improvement/1", ', 'schemas = [', 1)
+        self.assertNotEqual(shorter_text, text)
+        shorter.write_text(shorter_text, encoding="utf-8")
+        self.assertEqual(consistent(entries(shorter), theirs, "registry"), [])
         fewer = folder / "fewer.toml"
         fewer.write_text(text[:text.index("[[module]]", text.index("[[module]]") + 1)], encoding="utf-8")
         self.assertEqual(consistent(entries(fewer), theirs, "registry"), [])
@@ -98,6 +105,8 @@ class SpineRuleWithoutHub(unittest.TestCase):
         self.assertEqual(consistent({"a": 1}, {"a": 2}, "r"), ["r.a differs"])
         self.assertEqual(consistent({"a": 1}, {}, "r"), ["r.a is not in HUB's"])
         self.assertEqual(consistent({"m": [{"token": "z"}]}, {"m": [{"token": "x"}]}, "r"), ["r.m[z] is not in HUB's"])
+        self.assertEqual(consistent({"s": ["a", "b"]}, {"s": ["a", "b", "c"]}, "r"), [])
+        self.assertEqual(consistent({"s": ["a"]}, {"s": []}, "r"), ["r.s[a] is not in HUB's"])
 
     def test_no_other_hub_document_is_copied(self):
         self.assertFalse((REPO / "docs" / "contract.md").exists())
