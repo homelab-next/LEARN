@@ -28,6 +28,13 @@ in with no ledger that scores the item, shows the outcome beside it and gets a `
 is the accountable record, so the lead is retired only by the next ledger (or a person's decision). A plan item listed under the
 lane `Already done by record` needs no lead where a ledger row says otherwise: a gap says the two disagree.
 
+THE INTENT GRADE keeps two questions apart. The score says whether the work was done; the intent grade (`intent`, `intent_why` of an item row of
+the ledger) says whether it served what was wanted. A lead for an item shows both, each in its own `beside` row (`Scored`, `Intent`), as the scorer
+wrote them. Four pairs get a lead of their own wording (`Held.combo`): done and did not meet the intent (look at whether the plan asked for the
+right thing), done and met it in part (look at what was left out), not done or partly done and the intent met (look at whether the step is still
+needed, with a proposal to look at retiring it), and `cannot tell` (one lead and one gap for all such items). Done and met gives no lead. A ledger
+with no `intent` key is an older, valid ledger: one assumption, no gap. How many rows got each word is said in the headline. Nothing here says why.
+
 REVISION 5, PATCH 2. The hash a ledger row carries is the scored item's own (E3): `item_sha256` is compared with the plan item's hash, `row_sha256`
 with the guide's row, and an older ledger (the guide row's hash in `item_sha256`) is read as such, once, in an assumption. Only work gets a lead
 (E2): a row whose item has `acts: false`, or that the documents handed in do not hold as work, is set aside and counted in one assumption, and the
@@ -75,6 +82,16 @@ LEGEND = (
     ("why", "Nothing here says why: the scorer's and the writers' words are carried as they were written."),
 )
 RANK = {"item": 0, "objective": 1, "measure": 2}
+DONE_WORDS = ("done", "done-differently")          # the scores that say the work was done (E6)
+WRONG_ASK, LEFT_OUT, NOT_NEEDED = "wrong-ask", "left-out", "not-needed"   # the pairs of score and intent grade that matter (Held.combo)
+# the wording of a lead for each pair: where to look, never a cause
+INTENT_LEAD = {
+    WRONG_ASK: "{item} of {lib} was done, and it did not serve the intent: look at whether the plan asked for the right thing.",
+    LEFT_OUT: "{item} of {lib} was done, and it served the intent only in part: look at what was left out.",
+    NOT_NEEDED: "The intent of {item} of {lib} was met without this work as planned: look at whether the step is still needed.",
+}
+RETIRE = "Look at retiring {item}: its intent was met without it"
+UNGRADED = "intent-ungraded"
 NO_WHY = "not done, and nothing was noted about why"
 GUIDE = "eval"
 NEEDS = "a filled eval-ledger/1 with its guide, the phase-issue/1 records logged, and the phase documents it concerns"
@@ -166,11 +183,11 @@ class Lead:
         # the item's label goes before the text: the whole is one line of at most 400, so it is cut as a whole
         self.pieces.append(Piece(LOOK, f"look {self.fam} {sub}", self.ctx.fit(f"{self.label}, " + text, src), to or self.to, rests, **more))
 
-    def propose(self, sub, text, to, rests, cause, change="other", about=None):
+    def propose(self, sub, text, to, rests, cause, change="other", about=None, carried=True):
         """A proposal for the module `to`. `change` and `about` are what the receiver needs to apply it as data (E1): the kind of change, and
         the ID of the item it concerns in the receiver's own document."""
         if self.proposes:
-            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=True, cause=cause, concerns=self.concerns,
+            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=carried, cause=cause, concerns=self.concerns,
                                      shown=[("Change", change), ("About", about or "")]))
 
 
@@ -252,6 +269,10 @@ class Held:
                          + "; ".join(self.ledger.bad[:3]), "correct those rows in the ledger", GUIDE)
             if fault:
                 self.ctx.skip(self.ledger_input, "cut: only the first rows of the ledger were read", True)
+        if self.ledger and self.ledger.intent_odd:
+            self.ctx.gap("GAP-ledger-intent", f"{len(self.ledger.intent_odd)} rows of {self.ledger_input.name} carry an intent that is none of the four "
+                         "words, so they are read with no intent grade.", "correct the intent of each row in the ledger", GUIDE)
+            self.ctx.gaps["GAP-ledger-intent"]["items"] = self.ledger.intent_odd[:50]
 
     def _documents(self):
         every = [i for i in self.loaded._all() if i.kind == "document"]
@@ -290,6 +311,18 @@ class Held:
         if row.row_sha256 is None and row.item_sha256 == self.guide_row_sha(row.row):
             return "older"
         return "changed"
+
+    @staticmethod
+    def combo(rows):
+        """The pair of the item's score and intent grade that gets a lead of its own wording, else None: WRONG_ASK (done, and the intent was
+        not met), LEFT_OUT (done, and met in part), NOT_NEEDED (not done or partly done, and the intent was met). Both grades are read as the
+        scorer wrote them; a row with no intent grade, or any other pair, is the older rule (None)."""
+        work = next((r for r in rows if r.kind == "item"), None)
+        if work is None or work.intent is None:
+            return None
+        if work.score in DONE_WORDS:
+            return {ledgers.NOT_MEET: WRONG_ASK, ledgers.PARTLY: LEFT_OUT}.get(work.intent)
+        return NOT_NEEDED if work.score in ("not-done", "partly") and work.intent == ledgers.MEETS else None
 
     def guide_changed(self, row):
         """Whether the guide row this row says it was scored on (`row_sha256`) reads differently in the guide handed in."""
@@ -465,8 +498,9 @@ def make_leads(held, ctx):
     for (lib, item), g in sorted(groups.items()):
         rows = sorted(g["rows"], key=lambda r: r.row)
         bad = [r for r in rows if not r.settled]
-        if rows and not bad:
-            continue                                                   # scored done or met: nothing to look into
+        combo = held.combo(rows)
+        if rows and not bad and combo not in (WRONG_ASK, LEFT_OUT):
+            continue                                                   # scored done or met and the intent not at fault: nothing to look into
         plan = held.plans.get((lib, item))
         if bad and not g["issues"] and plan is not None and plan[1].get("lane") == DONE_LANE:
             differ = [r for r in bad if r.score != "done-differently"]   # E6: done-differently counts as done, so the lane and the ledger agree
@@ -480,12 +514,15 @@ def make_leads(held, ctx):
             continue
         if not rows and not g["issues"]:
             continue                                                   # an outcome alone is EVAL's to score
-        if rows and not g["issues"] and not g["outcomes"] and all(r.score == "unknown" for r in bad):
+        if rows and not g["issues"] and not g["outcomes"] and bad and all(r.score == "unknown" for r in bad):
             unknown_rows.append((lib, item, rows))
             continue
         leads[f"lead {lib} {item}"] = item_lead(held, ctx, lib, item, rows, g)
     if unknown_rows:
         leads["lead eval rows-left"] = unknown_lead(held, ctx, unknown_rows)
+    ungraded = ungraded_lead(held, ctx, groups, leads, {(lib, item) for lib, item, _ in unknown_rows})
+    if ungraded is not None:
+        leads["lead eval " + UNGRADED] = ungraded
     for phase, many in sorted(noitem.items()):
         leads[f"lead {phase} no-item"] = no_item_lead(ctx, phase, many)
     for lesson in held.lessons:
@@ -540,14 +577,20 @@ def side(label, text, inp, ident=None, name=None, ctx=None):
     return row
 
 
+SCORE_LABELS = ("Planned", "Scored", "Reason", "Intent")   # the labels of the beside rows a ledger gives and a plan item gives: made again from the ledger
+
+
 def score_rows(held, ctx, rows):
-    """The `Scored` and `Reason` rows of the ledger rows of an item, the item's row first, then the measures', then the objective's."""
+    """The `Scored`, `Reason` and `Intent` rows of the ledger rows of an item, the item's row first, then the measures', then the objective's.
+    The score and the intent grade are two rows: whether the work was done, and whether it served what was wanted."""
     out = []
     for row in sorted(rows, key=lambda r: (RANK[r.kind], r.row)):
         word = row.score if row.kind == "item" else f"{row.score} ({row.row})"
         out.append(side("Scored", word, held.ledger_input, row.cite, ctx=ctx))
         if row.reason:
             out.append(side("Reason", row.reason, held.ledger_input, row.cite, ctx=ctx))
+        if row.intent:
+            out.append(side("Intent", f"{row.intent}: {row.intent_why}" if row.intent_why else row.intent, held.ledger_input, row.cite, ctx=ctx))
     return [r for r in out if r]
 
 
@@ -593,7 +636,8 @@ def item_lead(held, ctx, lib, item, rows, g):
         rec = out["rec"]
         held.used.add(out["inp"].sha256)
         side_rows.append(side("Outcome", f"{rec['result']}, {rec['by']}: " + (rec.get("what") or "no account was given"), out["inp"], rec.get("id"), ctx=ctx))
-    lead = Lead(f"{lib} {item}", lib, f"Look into {item} of {lib}.", base, ctx=ctx,
+    combo = held.combo(rows)
+    lead = Lead(f"{lib} {item}", lib, INTENT_LEAD[combo].format(item=item, lib=lib) if combo else f"Look into {item} of {lib}.", base, ctx=ctx,
                 causes=causes_of(held, rows, g["issues"], g["outcomes"]), beside=side_rows, concerns=concerns_of(plan, lib),
                 proposes=dropped is None)
     if not base and g["issues"] and dropped is None:                # nothing but issues behind the lead: it rests on the issues
@@ -615,6 +659,8 @@ def item_lead(held, ctx, lib, item, rows, g):
             said = ctx.fit(template.format(item=item, lib=lib, what=rec["what"]), issue["inp"].name, 380)
             lead.propose(issue["lesson"], said, lib, base + [(issue["inp"].sha256, issue["lesson"])], cite(held, "issue", issue["inp"], rec),
                          change=CHANGES[rec["kind"]], about=item)
+    if combo == NOT_NEEDED:
+        lead.propose("intent", RETIRE.format(item=item), lib, base, causes_of(held, rows, [], [])[0], about=item, carried=False)
     if plan is not None:
         rests = [r.get("id") for r in plan[1].get("rests_on", []) if isinstance(r, dict) and isinstance(r.get("id"), str)]
         lines = [r for r in rests if r.startswith("ln-")]
@@ -623,7 +669,7 @@ def item_lead(held, ctx, lib, item, rows, g):
             lead.step("e-rests", ctx.fit("the plan item rests on: " + ", ".join(named + ([f"{len(lines)} lines of the owner's text"] if lines else [])),
                                          plan[0].name), rests=[(plan[0].sha256, item)], carried=True, recommended=True,
                       because="what the plan item itself rests on")
-    if not g["issues"] and not any(r.reason for r in rows):
+    if worst is not None and not g["issues"] and not any(r.reason for r in rows):
         what = NO_WHY if worst and worst.score in ("not-done", "not-met") else f"{worst.score if worst else 'not scored'}, and nothing was noted about why"
         ctx.pool(f"why {what}", f"{what}.", "log an issue against the item, or give the scorer's reason", "person", item,
                  f"GAP-why-{lib}-{item}", f"{item} of {lib}: {what}.", "GAP-why-" + re.sub(r"[^a-z0-9]+", "-", what.split(",")[0]).strip("-"))
@@ -639,6 +685,9 @@ def unknown_lead(held, ctx, unknown_rows):
     for lib, item, rows in unknown_rows:                    # each item by its ID: nothing is left out for length
         for row in rows:
             side_rows.append(side("Scored", f"unknown ({item} of {lib})", held.ledger_input, row.cite, ctx=ctx))
+            if row.intent:
+                side_rows.append(side("Intent", f"{row.intent} ({item} of {lib})" + (f": {row.intent_why}" if row.intent_why else ""),
+                                      held.ledger_input, row.cite, ctx=ctx))
     n = len(unknown_rows)
     lead = Lead("eval rows-left", "eval", f"Rows left unknown: {n} {'item has' if n == 1 else 'items have'} no issue and no outcome behind "
                 f"{'it' if n == 1 else 'them'}.", base, label="rows left unknown",
@@ -648,6 +697,36 @@ def unknown_lead(held, ctx, unknown_rows):
             "an issue against it", "person")
     ctx.gaps["GAP-rows-unknown"]["items"] = sorted({item for _, item, _ in unknown_rows})
     return lead
+
+
+def ungraded_lead(held, ctx, groups, leads, joined):
+    """The pieces of work whose intent could not be graded (`cannot tell`): ONE gap that lists them all, and ONE lead (for the module that
+    reads the grade) that holds the scorer's reason of each beside it. An item that has a lead of its own (or sits in the joined lead for rows
+    left unknown) shows its reason there, and is in the gap all the same."""
+    found = {}
+    for (lib, item), g in sorted(groups.items()):
+        row = next((r for r in sorted(g["rows"], key=lambda r: r.row) if r.kind == "item" and r.intent == ledgers.CANNOT), None)
+        if row is not None:
+            found[(lib, item)] = row
+    if not found:
+        return None
+    ctx.gap("GAP-intent-cannot-tell", "The intent could not be graded for these.", "hand in the goal document the work was planned for, or the outcome of "
+            "the work", "person")
+    ctx.gaps["GAP-intent-cannot-tell"]["items"] = sorted({item for _, item in found})
+    own = {(lib, item) for (lib, item) in found if f"lead {lib} {item}" in leads or (lib, item) in joined}
+    rest = {key: row for key, row in found.items() if key not in own}
+    if not rest:
+        return None
+    side_rows = [side("Intent", f"{row.intent} ({item} of {lib})" + (f": {row.intent_why}" if row.intent_why else ""), held.ledger_input, row.cite, ctx=ctx)
+                 for (lib, item), row in sorted(rest.items(), key=lambda p: (p[0][1], p[0][0]))]
+    base = []
+    for (lib, item), row in sorted(rest.items()):
+        base += base_rests(held, lib, item, [row])
+    n = len(rest)
+    first = min(rest.values(), key=lambda r: r.cite)
+    return Lead("eval " + UNGRADED, "eval", f"The intent could not be graded for {n} {'item' if n == 1 else 'items'} with no lead of "
+                f"{'its' if n == 1 else 'their'} own: look at what was handed in for {'it' if n == 1 else 'them'}.", base, label="intent not graded", ctx=ctx,
+                causes=[cite(held, "ledger-row", held.ledger_input, row=first.cite)], beside=side_rows)
 
 
 def no_item_lead(ctx, phase, issues):
@@ -760,6 +839,7 @@ def build(loaded, case, made_at):
                 rows_of.setdefault((lib, row.item), []).append(row)
         settled = {f"lead {lib} {item}" for (lib, item), rows in rows_of.items() if all(r.settled for r in rows)}
         settled.add("lead eval rows-left")
+        settled.add("lead eval " + UNGRADED)
     ledger_rows = {r.cite for r in held.ledger.rows if r.citable} if held.ledger else set()
 
     live = {}
@@ -827,7 +907,7 @@ def build(loaded, case, made_at):
                 lead_id = ident if piece.kind == LEAD else lead_id
                 final[ident] = make_item(ident, piece, group, state, piece.rests)
                 if is_prop:
-                    proposed[ident] = {"id": ident, "item": None, "change": "added", "text": piece.text, "cause": piece.cause, "carried": True}
+                    proposed[ident] = {"id": ident, "item": None, "change": "added", "text": piece.text, "cause": piece.cause, "carried": piece.carried}
                 elif not first:
                     changes[ident] = change_row(ident, "added", cause, also)
                 continue
@@ -875,7 +955,7 @@ def build(loaded, case, made_at):
             continue
         old_beside = was.get("beside", [])
         kept = [r for r in old_beside if r["label"] == "Planned"] + [side("Lane", DONE_LANE, plan_input, item, ctx=ctx)] \
-            + score_rows(held, ctx, rows) + [r for r in old_beside if r["label"] not in ("Planned", "Lane", "Scored", "Reason")]
+            + score_rows(held, ctx, rows) + [r for r in old_beside if r["label"] not in (*SCORE_LABELS, "Lane")]
         set_beside(final[was["id"]], [r for r in kept if r])
 
     # D5: an outcome says the item of a lead is done, and no ledger scores the item: the outcome is written beside the lead and a
@@ -918,7 +998,7 @@ def build(loaded, case, made_at):
                     now = [r for r in held.ledger.rows if f"{library_of(r.library)} {r.item}" == fam]
                     was_beside = i.get("beside", [])
                     kept = [r for r in was_beside if r["label"] == "Planned"] + score_rows(held, ctx, now) \
-                        + [r for r in was_beside if r["label"] not in ("Planned", "Scored", "Reason")]
+                        + [r for r in was_beside if r["label"] not in SCORE_LABELS]
                     set_beside(final[i["id"]], kept)
                 changes[i["id"]] = {"item": i["id"], "change": "retired", "cause": cause}
                 proposed.pop(i["id"], None)
@@ -1006,7 +1086,7 @@ def build(loaded, case, made_at):
         "unused": sorted(({**r} for r in ctx.unused + loaded.unused()), key=lambda r: (r["name"], r["why"], r.get("role", ""))),
         "suggested_timing": [{"text": "Run this again when the next scored ledger is handed in.", "label": "suggestion"}],
     }
-    data["headline"] = headline(items, data)
+    data["headline"] = headline(items, data, intent_count(held))
     return data
 
 
@@ -1048,6 +1128,13 @@ def assumptions(held, ctx):
             n = held.ledger.unplanned
             rows.append({"id": "ASM-unplanned", "text": f"{n} {'row' if n == 1 else 'rows'} of the ledger {'is' if n == 1 else 'are'} marked unplanned "
                          f"and {'names' if n == 1 else 'name'} no item: counted, and no lead is made.", "stands_for": "whatever work no plan asked for"})
+    if held.ledger and held.ledger.items:
+        if held.ledger.graded:
+            rows.append({"id": "ASM-intent", "text": "Each intent grade is shown as the scorer wrote it, apart from the score: LEARN grades neither.",
+                         "stands_for": "the scorer's reading of what was wanted"})
+        else:
+            rows.append({"id": "ASM-no-intent", "text": "The ledger carries no intent grade (an older ledger, still valid): the scores are read alone.",
+                         "stands_for": "whether the work served what was wanted"})
     older = sum(1 for r in (held.ledger.rows if held.ledger else []) if held.reading(r) == "older")
     if older:
         rows.append({"id": "ASM-older-ledger", "text": f"The ledger is of an older shape: in {older} {'row' if older == 1 else 'rows'} `item_sha256` holds the hash of "
@@ -1065,15 +1152,25 @@ def assumptions(held, ctx):
     return rows
 
 
-def headline(items, data):
+def intent_count(held):
+    """The sentence that says how many pieces of work were graded each of the four words, or None where the ledger holds no intent grade (an
+    older ledger) or no ledger was handed in. A count, nothing else: it is no verdict."""
+    if not held.ledger or not held.ledger.graded:
+        return None
+    found = held.ledger.counts()
+    said = ", ".join(f"{found[word]} {word}" for word in ledgers.INTENT_WORDS)
+    return f"Intent graded: {said}" + (f" ({found['none']} with no grade)." if found["none"] else ".")
+
+
+def headline(items, data, counted=None):
     leads = [i for i in items if i["kind"] == LEAD and i["state"] != "retired"]
     props = [i for i in items if i["kind"] == PROPOSAL and i["state"] == "proposed"]
     if not data["built_from"] and not data["unused"]:
         return "Nothing was handed in: it says what it needs."
     if not leads and not props:
-        return "Nothing to look into: no item was left undone or unmet in what was handed in."
+        return "Nothing to look into: no item was left undone or unmet in what was handed in." + (f" {counted}" if counted else "")
     return (f"{len(leads)} {'lead says' if len(leads) == 1 else 'leads say'} where to look; {len(props)} "
-            f"{'proposal waits' if len(props) == 1 else 'proposals wait'} for a person. Nothing here says why.")
+            f"{'proposal waits' if len(props) == 1 else 'proposals wait'} for a person. Nothing here says why." + (f" {counted}" if counted else ""))
 
 
 def narrow_to(data, token):

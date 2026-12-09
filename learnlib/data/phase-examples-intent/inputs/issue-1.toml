@@ -1,0 +1,11 @@
+schema = "phase-issue/1"
+phase = "plans"
+kind = "missing"
+what = "The directory team had not been asked for the list."
+by = "person:duty analyst"
+made_at = "2026-12-04T10:00:00Z"
+
+[item]
+library = "plans"
+id = "PLN-0004"
+sha256 = "5e5a908709d77cb21b9792dc3f2b00709291ef41a0f52fef8ee838c733b5786d"

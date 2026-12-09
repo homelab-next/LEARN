@@ -56,9 +56,10 @@ def guide_document(folder, plan, made_at=T0):
 
 
 def ledger(folder, plan, guide, scores, made_at, name, by="persona:scorer", measure=("not-met", "No value was recorded within the target."),
-           older=False):
+           older=False, intents=None):
     """A filled ledger. Revision 5 shape: `item_sha256` is the plan item's own hash and `row_sha256` the guide row's. `older=True` writes
-    what EVAL wrote before: the guide row's hash in `item_sha256` and no `row_sha256`."""
+    what EVAL wrote before: the guide row's hash in `item_sha256` and no `row_sha256`. `intents` is {item: (word, why)}: the intent grade EVAL
+    writes since (`intent` and `intent_why` on a piece of work); with none, no row has an `intent` key, which is an older ledger and a valid one."""
     sha = {i["id"]: i["sha256"] for i in plan["items"]}
     rows = {i["id"]: i["sha256"] for i in guide["items"]}
     out = [f'schema = "eval-ledger/1"', f'guide = "{guide["sha256"]}"', f'by = "{by}"', f'made_at = "{made_at}"', ""]
@@ -67,7 +68,8 @@ def ledger(folder, plan, guide, scores, made_at, name, by="persona:scorer", meas
         row = f"R-{n:02d}"
         out += ["[[row]]", f'row = "{row}"', 'library = "plans"', f'item = "{item}"',
                 f'item_sha256 = "{rows[row] if older else sha[item]}"', *([] if older else [f'row_sha256 = "{rows[row]}"']),
-                f'score = "{score}"', f'reason = "{reason}"', "evidence = []", ""]
+                f'score = "{score}"', f'reason = "{reason}"', "evidence = []",
+                *([f'intent = "{intents[item][0]}"', f'intent_why = "{intents[item][1]}"'] if intents and item in intents else []), ""]
     out += ["[[row]]", 'row = "M-01"', 'library = "plans"', 'item = "PLN-0004"',
             f'item_sha256 = "{rows["M-01"] if older else sha["PLN-0004"]}"', *([] if older else [f'row_sha256 = "{rows["M-01"]}"']),
             f'score = "{measure[0]}"', f'reason = "{measure[1]}"', "evidence = []", ""]
@@ -106,11 +108,11 @@ change = "Add a step before PLN-0007 that confirms a recent backup exists."
     return path
 
 
-def first_cycle(folder):
-    """Every input of the first cycle, in `folder`: (list of paths, plan data, guide data)."""
+def first_cycle(folder, intents=None):
+    """Every input of the first cycle, in `folder`: (list of paths, plan data, guide data). `intents` as `ledger` takes it."""
     plan_path, plan = plan_document(folder)
     guide_path, guide = guide_document(folder, plan)
-    led = ledger(folder, plan, guide, SCORES, T1, "ledger-1.toml")
+    led = ledger(folder, plan, guide, SCORES, T1, "ledger-1.toml", intents=intents)
     issues = [
         issue(folder, "issue-1.toml", "missing", "The directory team had not been asked for the list.", "PLN-0004", plan),
         issue(folder, "issue-2.toml", "unclear", "It is not said which weekdays or which pages are meant.", "PLN-0005", plan,
@@ -121,6 +123,19 @@ def first_cycle(folder):
     return [plan_path, guide_path, led, *issues, lesson(folder)], plan, guide
 
 
+MEETS, PARTLY, NOT_MEET, CANNOT = "meets intent", "partly meets intent", "does not meet intent", "cannot tell"
+# the intent grade of the small cycle of the intent example, item -> (word, why): every pair that matters, one grade that gives no lead, and one
+# that cannot be told
+SMALL_INTENTS = {
+    "PLN-0001": (NOT_MEET, "The checklist exists, but no log source was ever onboarded with it."),
+    "PLN-0002": (MEETS, ""),
+    "PLN-0003": (PARTLY, "Only the weekly sections are covered."),
+    "PLN-0004": (MEETS, "The directory feed made the list unnecessary."),
+    "PLN-0005": (CANNOT, "No intent was handed in."),
+    **{f"PLN-{n:04d}": (MEETS, "") for n in range(6, 11)},
+}
+SMALL_NOW_INTENTS = {**SMALL_INTENTS, "PLN-0001": (MEETS, "Three log sources were onboarded with it."), "PLN-0003": (PARTLY, "The monthly sections are still missing.")}
+
 NOW_DONE = {**SCORES, "PLN-0004": ("done", ""), "PLN-0007": ("done", "")}
 MET = ("met", "")
 
@@ -130,11 +145,11 @@ SMALL["PLN-0004"] = ("not-done", "The list was not received.")
 SMALL["PLN-0005"] = ("partly", "The route works for weekdays only.")
 
 
-def small_cycle(folder, scores=None, made_at=T1, measure=("met", "")):
+def small_cycle(folder, scores=None, made_at=T1, measure=("met", ""), intents=None):
     """A first cycle that fits two screens: two items left undone, each with an issue."""
     plan_path, plan = plan_document(folder)
     guide_path, guide = guide_document(folder, plan)
-    led = ledger(folder, plan, guide, scores or SMALL, made_at, "ledger-1.toml", measure=measure)
+    led = ledger(folder, plan, guide, scores or SMALL, made_at, "ledger-1.toml", measure=measure, intents=intents)
     issues = [issue(folder, "issue-1.toml", "missing", "The directory team had not been asked for the list.", "PLN-0004", plan),
               issue(folder, "issue-2.toml", "unclear", "It is not said which weekdays or which pages are meant.", "PLN-0005", plan,
                     made_at="2026-12-05T10:00:00Z")]
