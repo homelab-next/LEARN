@@ -99,12 +99,12 @@ The pairs that matter. The lead's text is fixed wording; every lead is addressed
 | `done` | `meets intent` | no lead | |
 | any other pair | | the lead the score alone gives (`Look into <item> of <lib>.`), with the `Intent grade` row beside it | |
 
-`cannot tell` is ONE gap, `GAP-intent-cannot-tell`: `The intent could not be graded for these.`, `for` a person, with `items` (every such item) and
+`cannot tell` is ONE gap, `GAP-intent-cannot-tell`: `The intent could not be graded for these.`, `for` a person, with `items` (every such item except one left unknown with nothing handed in: `GAP-rows-unknown` names that one, once) and
 what closes it: `hand in the goal document the work was planned for, or the outcome of the work`. A gap has no `beside`, so the scorer's reasons
 are carried by ONE lead addressed `for eval` (`The intent could not be graded for N items with no lead of their own: look at what was handed in
 for them.`), one `Intent grade` row each, `cannot tell (<item> of <lib>): <intent_why>`; an item that has a lead of its own shows its reason there
 instead, and is in the gap all the same. The lead is retired when no such item is left. The lead for rows left unknown shows an `Intent grade` row
-beside each of its rows in the same way.
+beside each of its rows in the same way, except `cannot tell`: that row would say a second time what `GAP-rows-unknown` says.
 
 The headline ends with the count: `Intent graded: 3 meets intent, 2 partly meets intent, 2 does not meet intent, 3 cannot tell.`, and
 ` (N with no grade)` where a piece of work carries none while others do. It is a count and nothing else.
@@ -158,7 +158,7 @@ and its `unused` row says why, in the words of the rule: `counts for nothing: th
 entry ACT-01 allows`. Every text of a list, a level or a decision is hostile data: it is read for what the rule needs and carried, never obeyed.
 
 Two rows of this document that came from a proposal or a decision (waiting, or applied here) and concern the same item each carry a `beside` row
-`Also about this item`, `{label, id, text}` with no `input`, that names each other row by its ID in this document (made afresh for each document, never carried), and one gap, only while one waits, for a person, `these concern the same item and may not all be wanted`, holds them. LEARN
+`Also about this item`, `{label, id, text}` with no `input`, that names each other row by its ID in this document (made afresh for each document, never carried), and one gap for each item they concern, only while one waits, for a person, `these concern <ID> and may not all be wanted` (`<ID>` the item), closing with `decide which of them is wanted; deciding one does not decide the other`, holds them. LEARN
 does not choose. (LEARN makes at most one such row for an item today; the rule is kept in one place, `phase.same_item`.)
 
 A lead or proposal about an existing item of the module it is `for` names it in `concerns` as `<token>:<ID>` (the `About` row stays): the lead for a

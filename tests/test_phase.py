@@ -163,7 +163,7 @@ class Leads(Case):
         data, _, _ = make(self.paths)
         self.assertNotIn("lead plans PLN-0006", [phase.split_key(i)[1] for i in items_of(data, "lead")])
         gap = next(g for g in data["gaps"] if g["id"] == "GAP-rows-no-library")
-        self.assertIn("name no library", gap["text"])
+        self.assertIn("no library", gap["text"])
         self.assertEqual(gap["for"], "eval")
         led.write_text(led.read_text(encoding="utf-8").replace('item = "PLN-0006"', 'library = "nosuch"\nitem = "PLN-0006"'), encoding="utf-8")
         data, _, _ = make(self.paths)
@@ -624,7 +624,7 @@ class Describe(unittest.TestCase):
         said = describe.build()
         self.assertEqual(set(said["phase"]) - {"forms"}, set(["inputs", "item_kinds", "id_shape", "same_thing", "catalogues", "siblings",
                                                              "reference_content", "case_work", "complete_input", "view", "kinds", "decisions"]))
-        self.assertEqual((said["part17_revision"], said["part17_patch"]), (6, 1))
+        self.assertEqual((said["part17_revision"], said["part17_patch"]), (6, 2))
         self.assertEqual(said["phase"]["kinds"], [{"kind": k, "acts": False} for k in said["phase"]["item_kinds"]])
         self.assertEqual(said["phase"]["view"]["option"], "--for")
         self.assertTrue(set(said["phase"]["view"]["values"]) <= set(REGISTRY.modules))

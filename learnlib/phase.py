@@ -272,13 +272,13 @@ class Held:
             seen.add(sha)
         if self.ledger and self.ledger.bad:
             fault = any(b.startswith("cut:") for b in self.ledger.bad)
-            self.ctx.gap("GAP-ledger-rows", f"{len(self.ledger.bad)} rows of {self.ledger_input.name} could not be read and were left out: "
+            self.ctx.gap("GAP-ledger-rows", f"{noun(len(self.ledger.bad), 'row')} of {self.ledger_input.name} could not be read and {'was' if len(self.ledger.bad) == 1 else 'were'} left out: "
                          + "; ".join(self.ledger.bad[:3]), "correct those rows in the ledger", GUIDE)
             if fault:
                 self.ctx.skip(self.ledger_input, "cut: only the first rows of the ledger were read", True)
         if self.ledger and self.ledger.intent_odd:
-            self.ctx.gap("GAP-ledger-intent", f"{len(self.ledger.intent_odd)} rows of {self.ledger_input.name} carry an intent that is none of the four "
-                         "words, so they are read with no intent grade.", "correct the intent of each row in the ledger", GUIDE)
+            self.ctx.gap("GAP-ledger-intent", f"{noun(len(self.ledger.intent_odd), 'row')} of {self.ledger_input.name} {'carries' if len(self.ledger.intent_odd) == 1 else 'carry'} an intent that is none of the four "
+                         f"words, so {'it is' if len(self.ledger.intent_odd) == 1 else 'they are'} read with no intent grade.", "correct the intent of each row in the ledger", GUIDE)
             self.ctx.gaps["GAP-ledger-intent"]["items"] = self.ledger.intent_odd[:50]
 
     def _documents(self):
@@ -485,10 +485,10 @@ def make_leads(held, ctx):
         else:
             group(lib, row.item)["rows"].append(row)
     if nolib:
-        ctx.gap("GAP-rows-no-library", f"{len(nolib)} ledger rows name no library, so no lead can be addressed: " + ", ".join(nolib[:5])
+        ctx.gap("GAP-rows-no-library", f"{noun(len(nolib), 'ledger row')} {'names' if len(nolib) == 1 else 'name'} no library, so no lead can be addressed: " + ", ".join(nolib[:5])
                 + (" and more" if len(nolib) > 5 else ""), "state the library of each row in the ledger", GUIDE)
     if unknown_lib:
-        ctx.gap("GAP-rows-unknown-library", f"{len(unknown_lib)} ledger rows name a library that is not a module of the registry: "
+        ctx.gap("GAP-rows-unknown-library", f"{noun(len(unknown_lib), 'ledger row')} {'names' if len(unknown_lib) == 1 else 'name'} a library that is not a module of the registry: "
                 + ", ".join(unknown_lib[:5]), "correct the library of each row in the ledger", GUIDE)
     noitem = {}
     for issue in held.issues:
@@ -537,6 +537,11 @@ def make_leads(held, ctx):
         if made is not None:
             leads[made.key] = made
     return leads
+
+
+def noun(n, one, more=None):
+    """`n` and its noun in agreement: `1 row`, `2 rows`."""
+    return f"{n} {one if n == 1 else more or one + 's'}"
 
 
 def cite(held, kind, inp, rec=None, row=None):
@@ -674,7 +679,7 @@ def item_lead(held, ctx, lib, item, rows, g):
         lines = [r for r in rests if r.startswith("ln-")]
         named = [r for r in rests if not r.startswith("ln-")]
         if rests:
-            lead.step("e-rests", ctx.fit("the plan item rests on: " + ", ".join(named + ([f"{len(lines)} lines of the owner's text"] if lines else [])),
+            lead.step("e-rests", ctx.fit("the plan item rests on: " + ", ".join(named + ([f"{noun(len(lines), 'line')} of the owner's text"] if lines else [])),
                                          plan[0].name), rests=[(plan[0].sha256, item)], carried=True, recommended=True,
                       because="what the plan item itself rests on")
     if worst is not None and not g["issues"] and not any(r.reason for r in rows):
@@ -693,7 +698,7 @@ def unknown_lead(held, ctx, unknown_rows):
     for lib, item, rows in unknown_rows:                    # each item by its ID: nothing is left out for length
         for row in rows:
             side_rows.append(side("Scored", f"unknown ({item} of {lib})", held.ledger_input, row.cite, ctx=ctx))
-            if row.intent:
+            if row.intent and row.intent != ledgers.CANNOT:     # `cannot tell` here is the same fact as the gap above: nothing was handed in
                 side_rows.append(side("Intent grade", f"{row.intent} ({item} of {lib})" + (f": {row.intent_why}" if row.intent_why else ""),
                                       held.ledger_input, row.cite, ctx=ctx))
     n = len(unknown_rows)
@@ -701,7 +706,7 @@ def unknown_lead(held, ctx, unknown_rows):
                 f"{'it' if n == 1 else 'them'}.", base, label="rows left unknown",
                 ctx=ctx, causes=[cite(held, "ledger-row", held.ledger_input, row=first.cite)] if first else [],
                 beside=side_rows)
-    ctx.gap("GAP-rows-unknown", f"{len(unknown_rows)} ledger rows are left unknown with nothing behind them.", "write the outcome of each item, or log "
+    ctx.gap("GAP-rows-unknown", f"{noun(len(unknown_rows), 'ledger row')} {'is' if len(unknown_rows) == 1 else 'are'} left unknown with nothing behind them.", "write the outcome of each item, or log "
             "an issue against it", "person")
     ctx.gaps["GAP-rows-unknown"]["items"] = sorted({item for _, item, _ in unknown_rows})
     return lead
@@ -713,6 +718,8 @@ def ungraded_lead(held, ctx, groups, leads, joined):
     left unknown) shows its reason there, and is in the gap all the same."""
     found = {}
     for (lib, item), g in sorted(groups.items()):
+        if (lib, item) in joined:
+            continue                                                # left unknown with nothing behind it: GAP-rows-unknown names it, once
         row = next((r for r in sorted(g["rows"], key=lambda r: r.row) if r.kind == "item" and r.intent == ledgers.CANNOT), None)
         if row is not None:
             found[(lib, item)] = row
@@ -743,7 +750,7 @@ def no_item_lead(ctx, phase, issues):
                  for i in issues]
     lead = Lead(f"{phase} no-item", phase, f"Look into issues for {phase} that name no item.", [], label=f"{phase} issue", ctx=ctx,
                 causes=[cite(None, "issue", i["inp"], i["rec"]) for i in issues[:1]], beside=side_rows)
-    ctx.gap(f"GAP-no-item-{phase}", f"{n} issues for {phase} name no library item, so the lead names none.", "name the item in each issue",
+    ctx.gap(f"GAP-no-item-{phase}", f"{noun(n, 'issue')} for {phase} {'names' if n == 1 else 'name'} no library item, so the lead names none.", "name the item in each issue",
             "person")
     return lead
 
@@ -1147,13 +1154,24 @@ def retire_cause(item, held, ledger_rows, fam):
 
 
 def order(final):
-    """The items in the order they are written: by the library each is addressed to, then by the item they concern: the lead, its
-    steps, then its proposals."""
+    """The items in the order they are written: by the library each is addressed to, then by the number of the lead each concerns (a lead's
+    ID read by its numeric part, new and carried alike), the lead, its steps, then its proposals."""
     kind = {LEAD: 0, LOOK: 1, PROPOSAL: 2}
+
+    def number(ident):
+        found = re.search(r"(\d+)\s*$", ident)
+        return (0, int(found.group(1)), ident) if found else (1, 0, ident)
+
+    lead_of_family = {}
+    for item in final.values():
+        to, key = split_key(item)
+        if item["kind"] == LEAD and key:
+            lead_of_family[(to or "", family_of(key))] = item["id"]
 
     def at(item):
         to, key = split_key(item)
-        return (to or "", family_of(key) if key else item["id"], kind.get(item["kind"], 3), key or item["id"])
+        fam = family_of(key) if key else item["id"]
+        return (to or "", number(lead_of_family.get((to or "", fam), item["id"])), fam, kind.get(item["kind"], 3), key or item["id"])
 
     return sorted(final.values(), key=at)
 
@@ -1246,7 +1264,7 @@ def origin_rows(counts, ctx):
 def same_item(final, changes, proposed, ctx):
     """Revision 6, section 5 (patch 1, P3, P4): two or more rows of this document that came from a proposal or a decision and concern the same
     item (waiting, or applied here) each carry a `beside` row `Also about this item`, `{label, id, text}` with no `input`, naming each other row by its
-    ID in THIS document; ONE gap for a person holds them, while at least one waits. Made afresh for every document. Nothing here chooses between
+    ID in THIS document; ONE gap for a person for each item they concern, naming that item (Q2), while at least one of them waits. Made afresh for every document. Nothing here chooses between
     them. A waiting row concerns the item it changes, else itself; an applied row, the item it changed."""
     rows = {}
     for row in proposed.values():
@@ -1254,12 +1272,9 @@ def same_item(final, changes, proposed, ctx):
     for row in changes.values():
         if row["cause"].get("kind") in ("decision", "proposal"):
             rows.setdefault(row["item"], {})[row["item"]] = (final.get(row["item"], {}).get("text", ""), False)
-    ids, waits = [], False
     for concerned, held in sorted(rows.items()):
         if len(held) < 2 or concerned not in final:
             continue
-        waits = waits or any(w for _, w in held.values())
-        ids += sorted(held)
         beside = {}
         for name in sorted(held):
             target = name if name in final else concerned
@@ -1268,9 +1283,10 @@ def same_item(final, changes, proposed, ctx):
                     beside.setdefault(target, {})[other] = {"label": ALSO, "id": other, "text": ctx.fit(said, "a row")}
         for target, found in beside.items():
             set_beside(final[target], [r for r in final[target].get("beside", []) if r["label"] != ALSO] + [r for _, r in sorted(found.items())])
-    if ids and waits:
-        ctx.gap("GAP-same-item", "these concern the same item and may not all be wanted", "a person decides which of them is wanted", "person")
-        ctx.gaps["GAP-same-item"]["items"] = sorted(set(ids))
+        if any(w for _, w in held.values()):                    # one gap for each item the rows concern, while at least one of them waits
+            gap = "GAP-same-item-" + re.sub(r"[^A-Za-z0-9]+", "-", concerned).strip("-")
+            ctx.gap(gap, f"these concern {concerned} and may not all be wanted", "decide which of them is wanted; deciding one does not decide the other", "person")
+            ctx.gaps[gap]["items"] = sorted(held)
 
 
 def intent_count(held):

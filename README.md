@@ -56,7 +56,7 @@ A traceback never reaches standard output.
 ## Phase: where to look
 
 `learn phase [INPUT...] [--case ID] [--made-at TIME] [--out DIR] [--context DIR] [--catalogue FILE]... [--json] [--for TOKEN]`
-is the phase of the family's loop that comes after EVAL (family contract part 17, revision 5 patch 2, `docs/contract-17.md`; `describe --json` says `part17_revision: 5` and `part17_patch: 2`; what it does here is
+is the phase of the family's loop that comes after EVAL (family contract part 17, revision 6 patch 2, `docs/contract-17.md`; `describe --json` says `part17_revision: 6` and `part17_patch: 2`; what it does here is
 `docs/phase-spec.md`, and `docs/phase-document.md` is the hand-off for whoever reads the document: kinds, IDs, keys, `for`, the `Change` words). It is a function: it is handed documents and hands back ONE Markdown document for a person or an agent to
 act on, and it keeps nothing, reads no clock and gives the same bytes for the same inputs. EVAL's scored ledger says WHAT was
 done against what was planned; LEARN says what to look into to find out why, and proposes changes addressed to the module each

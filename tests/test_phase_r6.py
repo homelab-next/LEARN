@@ -258,7 +258,8 @@ class SameItem(unittest.TestCase):
         self.assertEqual(sorted((r["id"], r["text"]) for r in beside), [("LED-0001", "A lead."), ("RET-LED-0001", "Retire LED-0001: say so.")])
         self.assertTrue(all(set(r) == {"label", "id", "text"} for r in beside))               # no `input`: the rows are of this document
         (gap,) = ctx.gaps.values()
-        self.assertEqual((gap["text"], gap["for"], gap["items"]), ("these concern the same item and may not all be wanted", "person", ["LED-0001", "RET-LED-0001"]))
+        self.assertEqual((gap["text"], gap["for"], gap["items"]), ("these concern LED-0001 and may not all be wanted", "person", ["LED-0001", "RET-LED-0001"]))
+        self.assertEqual(gap["closes"], "decide which of them is wanted; deciding one does not decide the other")
 
     def test_a_gap_is_raised_only_while_a_row_waits_and_a_carried_row_is_dropped(self):
         final, changes, proposed = self.rows()
@@ -271,6 +272,32 @@ class SameItem(unittest.TestCase):
         ctx = phase.Ctx()
         phase.same_item(final, {}, proposed, ctx)
         self.assertEqual((ctx.gaps, final["LED-0001"].get("beside")), ({}, None))
+
+
+class IdOrder(unittest.TestCase):
+    def test_leads_of_a_library_are_in_the_numeric_order_of_their_ids_new_and_carried_alike(self):
+        def lead(ident, item):
+            return {"id": ident, "kind": "lead", "for": "s2t", "detail": f"addressed_to:s2t lead s2t {item}"}
+        final = {i["id"]: i for i in (lead("LED-0016", "account-logon-reviews-run"), lead("LED-0010", "creators-named"), lead("LED-0011", "hunts-run"))}
+        self.assertEqual([i["id"] for i in phase.order(final)], ["LED-0010", "LED-0011", "LED-0016"])
+
+
+class Plural(unittest.TestCase):
+    def test_a_count_and_its_noun_agree(self):
+        self.assertEqual([phase.noun(n, "issue") for n in (0, 1, 2)], ["0 issues", "1 issue", "2 issues"])
+        self.assertEqual(phase.noun(1, "ledger row"), "1 ledger row")
+
+    def test_the_gap_for_issues_with_no_item_agrees_with_its_count(self):
+        class Inp:
+            sha256 = "a" * 64
+            name = "issue.toml"
+
+        def issue(n):
+            return {"inp": Inp, "rec": {"kind": "unclear", "by": "person:x", "made_at": "2026-12-01T09:00:00Z", "what": "w", "id": f"i{n}"}}
+        for many, said in ((1, "1 issue for plans names no library item"), (2, "2 issues for plans name no library item")):
+            ctx = phase.Ctx()
+            phase.no_item_lead(ctx, "plans", [issue(n) for n in range(many)])
+            self.assertTrue(ctx.gaps["GAP-no-item-plans"]["text"].startswith(said), ctx.gaps)
 
 
 class ConcernsNamesTheItem(unittest.TestCase):

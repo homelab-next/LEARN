@@ -99,8 +99,9 @@ class ReadsALedger:
             return
         said = ", ".join(f"{counts[word]} {word}" for word in ledger.INTENT_WORDS)
         self.assertIn(f"Intent graded: {said}", data["headline"], name)
-        cannot = sorted({item for (lib, item), rows in by_item.items() for r in rows if r.kind == "item" and r.intent == ledger.CANNOT})
         gaps = {g["id"]: g for g in data["gaps"]}
+        left = set(gaps.get("GAP-rows-unknown", {}).get("items", []))       # a row left unknown is named once, there, and not as `cannot tell`
+        cannot = sorted({item for (lib, item), rows in by_item.items() for r in rows if r.kind == "item" and r.intent == ledger.CANNOT and item not in left})
         if cannot:
             self.assertEqual(gaps["GAP-intent-cannot-tell"]["items"], cannot, name)
         else:

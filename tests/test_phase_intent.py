@@ -166,6 +166,15 @@ class Intent(unittest.TestCase):
         joined = lead_of(data, "eval rows-left")
         self.assertIn("meets intent (PLN-0008 of plans): ok", [r["text"] for r in joined["beside"]])
 
+    def test_a_row_left_unknown_with_nothing_handed_in_is_named_once_and_not_as_cannot_tell(self):
+        data = self.run_with({"PLN-0008": (C, "No outcome was handed in.")}, {**SCORES, "PLN-0008": ("unknown", "")})
+        self.assertIn("PLN-0008", next(g for g in data["gaps"] if g["id"] == "GAP-rows-unknown")["items"])
+        gap = [g for g in data["gaps"] if g["id"] == "GAP-intent-cannot-tell"]
+        self.assertNotIn("PLN-0008", gap[0]["items"] if gap else [])
+        joined = lead_of(data, "eval rows-left")
+        self.assertFalse([r for r in joined["beside"] if "cannot tell" in r["text"]], joined["beside"])
+        self.assertIn("Scored", [r["label"] for r in joined["beside"]])
+
     def test_the_documents_pass_both_checkers_alone_and_with_their_inputs(self):
         from learnlib import phasecmd
         from .test_phase_eval import judged

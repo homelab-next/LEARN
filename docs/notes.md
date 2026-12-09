@@ -759,3 +759,18 @@ E2. **P3, P4.** `Also about this item` rows are `{label, id, text}`, no `input`,
 E3. **P5, P6, P7.** Already so: the reason of `counts` is used word for word with or without a list; a decision `records.problems` faults is `unused`
     with `fault: true` and no `read` row; LEARN reads no lesson addressed to itself, so P1 (kinds from a lesson's `concerns`) does not arise: a decision is
     about an item of LEARN's own document and `kind` is that item's.
+
+## Following revision 6, patch 2
+
+Date: 2026-12-09. Version 0.2.2; `part17_patch: 2`. `phasedoc.py` (Q1) and `contract-17.md` are HUB's again; `docs/revision-6.md` is HUB's copy again.
+
+F1. **Q2.** The same-item gap is one for each item the rows concern (`GAP-same-item-<ID>`): `these concern <ID> and may not all be wanted`, closing with
+    `decide which of them is wanted; deciding one does not decide the other`; `items` stays the row IDs. The item is always one of this document.
+F2. **One fact, one place.** A row left unknown because nothing was handed in is named once, in `GAP-rows-unknown`. `GAP-intent-cannot-tell` now holds
+    only the other `cannot tell` rows (those with an outcome or an issue behind them); the lead for rows left unknown still asks the plan's owner for the
+    outcome and still shows `Scored: unknown`, but no longer carries an `Intent grade: cannot tell` row. Its other grades are shown as before. The
+    headline count of `cannot tell` is unchanged: it is a count of grades.
+F3. **Plural.** `phase.noun(n, word)` writes a count with its noun (`1 issue for plans names no library item`, `2 issues for plans name ...`), and the
+    verbs of those sentences agree with it. The same was done for the other gaps and assumptions that write a count.
+F4. **Order.** Items of one library are written by the number of their lead's ID (`LED-0010` before `LED-0016`), new and carried alike, each lead
+    followed by its steps and proposals. The shipped examples did not hold any of these cases, so they are byte-for-byte as before.
