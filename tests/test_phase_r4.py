@@ -15,13 +15,14 @@ LANE = "Already done by record"
 class ForKey(Case):
     def test_every_lead_look_and_proposal_carries_for_in_its_hash_and_the_legend_has_none(self):
         data, text, _ = make(self.paths)
-        self.assertEqual(describe.build()["part17_revision"], 4)
+        self.assertEqual(describe.build()["part17_revision"], 5)
         for item in data["items"]:
             if item.get("legend"):
                 self.assertNotIn("for", item)
                 continue
             self.assertEqual(item["for"], item["detail"].split(" ")[0][len("addressed_to:"):])
-            self.assertNotIn("shown", item)
+            if item["kind"] != "proposal":
+                self.assertNotIn("shown", item)                           # revision 5: only a proposal carries `Change` and `About` (as data)
             plain = {k: v for k, v in item.items() if k != "for"}
             self.assertNotEqual(phasedoc.item_sha256(plain), item["sha256"])          # `for` is in the hash
         self.assertNotIn("| For |", text)                                             # the shown label is gone

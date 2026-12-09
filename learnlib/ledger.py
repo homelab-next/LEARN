@@ -3,12 +3,15 @@
 The shape it is held to is what EVAL writes (`evallib ledger new`, and the examples EVAL ships). The top keys are `schema`,
 `guide` (the data hash of the guide it was scored against), `by`, `made_at`, and a list of `[[row]]` tables. A row has `row`
 (its own ID, the one a lead can rest on), `kind` (`row`, `measure-row`; an objective has none and holds `read`), `library`,
-`item`, `item_sha256`, `score`, `reason`, `evidence`, and optionally `key`, `replaces` (the `key` of the row it replaces),
+`item`, `item_sha256`, `score`, `reason`, `evidence`, and optionally `row_sha256`, `key`, `replaces` (the `key` of the row it replaces),
 `unplanned` and, for an objective, `read`. The score words:
 
     an item       done, done-differently, partly, not-done, not-applicable, unknown
     a measure     met, not-met, no-value, no-target, unknown
     an objective  met, partly-met, not-met, unknown   (it holds `read`)
+
+Since revision 5 (E3) `item_sha256` is the hash of the SCORED ITEM in its own document and `row_sha256` the hash of the guide's row; a ledger
+made before holds the guide row's hash in `item_sha256` and has no `row_sha256` (`phase.Held.reading` tells the two apart).
 
 Nothing here scores anything: the words are the scorer's and are carried as they were written. A row that cannot be read (a
 blank score is one: nothing was scored) is left out and counted, never a refusal and never a traceback. Objectives are
@@ -32,7 +35,7 @@ OBJECTIVE_SCORES = ("met", "partly-met", "not-met", "unknown")
 SETTLED = ("done", "met", "not-applicable", "no-target")
 ROWS_CAP = 5000
 TOP_KEYS = ("schema", "guide", "by", "made_at", "row", "objective")
-ROW_KEYS = ("row", "kind", "key", "replaces", "unplanned", "library", "item", "item_sha256", "score", "reason", "evidence", "read")
+ROW_KEYS = ("row", "kind", "key", "replaces", "unplanned", "library", "item", "item_sha256", "row_sha256", "score", "reason", "evidence", "read")
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,99}")
 WORDS = re.compile(r"[a-z]+(?:-[a-z]+)*")
 # a run of seven or more hex digits that holds a digit, or any run of 32: what a checker takes for a hash or the prefix of one
@@ -47,8 +50,9 @@ def carriable(*parts):
 
 
 class Row:
-    def __init__(self, row, library, item, item_sha256, score, kind, reason, unplanned, replaces, key=None, citable=True):
+    def __init__(self, row, library, item, item_sha256, score, kind, reason, unplanned, replaces, key=None, citable=True, row_sha256=None):
         self.row, self.library, self.item, self.item_sha256 = row, library, item, item_sha256
+        self.row_sha256 = row_sha256                # revision 5 (E3): the hash of the guide row it was scored on; an older ledger has none
         self.score, self.kind, self.reason, self.unplanned, self.replaces, self.key = score, kind, reason, unplanned, replaces, key
         self.listed = True
         self.citable = citable                      # revision 3 (C2): a row of either list can be cited
@@ -106,12 +110,13 @@ def _row(raw):
         item = ""
     elif not carriable(item):
         return None, f"{ident}: no plain item ID LEARN can carry"
-    sha = raw.get("item_sha256")
+    sha, guide_sha = raw.get("item_sha256"), raw.get("row_sha256")
     replaces, key = raw.get("replaces"), raw.get("key")
     return Row(ident, _text(raw.get("library")), item, sha if isinstance(sha, str) and HEX.fullmatch(sha) else None, score, kind,
                _text(raw.get("reason")), unplanned,
                replaces if isinstance(replaces, str) and TOKEN.fullmatch(replaces) else None,
-               key if isinstance(key, str) and TOKEN.fullmatch(key) else None), None
+               key if isinstance(key, str) and TOKEN.fullmatch(key) else None,
+               row_sha256=guide_sha if isinstance(guide_sha, str) and HEX.fullmatch(guide_sha) else None), None
 
 
 def read(value):

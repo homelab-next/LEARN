@@ -28,6 +28,13 @@ in with no ledger that scores the item, shows the outcome beside it and gets a `
 is the accountable record, so the lead is retired only by the next ledger (or a person's decision). A plan item listed under the
 lane `Already done by record` needs no lead where a ledger row says otherwise: a gap says the two disagree.
 
+REVISION 5, PATCH 1. The hash a ledger row carries is the scored item's own (E3): `item_sha256` is compared with the plan item's hash, `row_sha256`
+with the guide's row, and an older ledger (the guide row's hash in `item_sha256`) is read as such, once, in an assumption. Only work gets a lead
+(E2): a row whose item has `acts: false`, or that the documents handed in do not hold as work, is set aside and counted in one assumption, and the
+joined lead names every remaining item by its ID. Gaps with the same wording about several items are one gap with `items` (E5). A proposal
+carries `Change` and `About` as `shown` rows, for a receiving module to apply as data (E1); a person's decision about it is shown beside it
+(`Decided`) and applied nowhere here: the module it is for applies it. docs/phase-document.md is the hand-off.
+
 An item's `detail` holds `addressed_to:<token>` and its key (what makes two items the same across cycles). `detail` is data for
 programs and is never printed. A look's or a proposal's `group` is its lead's ID, so a lead is printed with them directly under it; the
 leads are grouped by the library they are addressed to.
@@ -51,7 +58,6 @@ WORDS = re.compile(r"[a-z]+(?:-[a-z]+)*")
 HEXLIKE = re.compile(r"ln-[0-9a-f]{7,}")
 PLAIN_CAP = 380
 DONE_LANE = "Already done by record"         # the lane the PLANS module lists a step under when a record says it was done (D6)
-ROWS_LEFT = 8                                # the items the joined lead names beside it; the rest is a count
 # what an issue of each kind supports LEARN proposing; the other kinds (wrong, other) support a lead and nothing more
 PROPOSES = {
     "missing": "Add to the prerequisites of {item}: {what}",
@@ -59,6 +65,8 @@ PROPOSES = {
     "blocked": "Plan first, before {item}: {what}",
     "slow": "Look at the timing suggestion of {item}: {what}",
 }
+# the `Change` word of the proposal an issue of each kind supports (docs/phase-document.md); a lesson's change is `other`
+CHANGES = {"missing": "add-prerequisite", "unclear": "reword", "blocked": "plan-first", "slow": "look-at-timing"}
 LEGEND = (
     ("lead", "A lead says where to look to find out why something was not done or not met; what was handed in about it is written beside it."),
     ("look", "A look is one more place to look under a lead, which LEARN names itself: what the plan item rests on, the item a lesson concerns."),
@@ -93,6 +101,8 @@ class Ctx:
 
     def __init__(self):
         self.unused, self.gaps, self.assumed, self.read, self.cuts = [], {}, {}, [], set()
+        self.pooled = {}                  # E5: gaps that say the same thing about several items, until they are written
+        self.aside = 0                    # E2: ledger rows set aside because their item is not work
 
     def skip(self, inp, why, fault):
         self.unused.append({"name": inp.name, "why": why, "fault": fault})
@@ -100,6 +110,22 @@ class Ctx:
     def gap(self, ident, text, closes, whom):
         # section 2 prints a gap as its text, a sentence, and what closes it: together they are one line of at most 400
         self.gaps.setdefault(ident, {"id": ident, "text": clip(text, 250), "closes": clip(closes, 130), "for": whom})
+
+    def pool(self, key, said, closes, whom, item, own_id, own_text, pooled_id):
+        """A gap that says `said` about `item`. Several items with the same words are ONE gap that lists them (E5): `settle` writes it. One
+        item alone is the gap it always was, `own_id` and `own_text`."""
+        got = self.pooled.setdefault(key, {"said": said, "closes": closes, "for": whom, "id": pooled_id, "own": {}})
+        got["own"].setdefault(item, (own_id, own_text))
+
+    def settle(self):
+        for got in sorted(self.pooled.values(), key=lambda g: g["id"]):
+            if len(got["own"]) == 1:
+                (own_id, own_text), = got["own"].values()
+                self.gap(own_id, own_text, got["closes"], got["for"])
+            else:
+                self.gap(got["id"], got["said"], got["closes"], got["for"])
+                self.gaps[got["id"]]["items"] = sorted(got["own"])
+        self.pooled = {}
 
     def fit(self, value, name=None, cap=400):
         """One line of at most 400 characters, as it was written: a handed-in text is carried, and a carried row is not looked at
@@ -139,9 +165,12 @@ class Lead:
         # the item's label goes before the text: the whole is one line of at most 400, so it is cut as a whole
         self.pieces.append(Piece(LOOK, f"look {self.fam} {sub}", self.ctx.fit(f"{self.label}, " + text, src), to or self.to, rests, **more))
 
-    def propose(self, sub, text, to, rests, cause):
+    def propose(self, sub, text, to, rests, cause, change="other", about=None):
+        """A proposal for the module `to`. `change` and `about` are what the receiver needs to apply it as data (E1): the kind of change, and
+        the ID of the item it concerns in the receiver's own document."""
         if self.proposes:
-            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=True, cause=cause, concerns=self.concerns))
+            self.pieces.append(Piece(PROPOSAL, f"prop {self.fam} {sub}", text, to, rests, carried=True, cause=cause, concerns=self.concerns,
+                                     shown=[("Change", change), ("About", about or "")]))
 
 
 def stamp(made_at):
@@ -241,6 +270,44 @@ class Held:
                 if isinstance(item, dict) and isinstance(item.get("id"), str) and (lib, item["id"]) not in self.dropped:
                     self.plans.setdefault((lib, item["id"]), (inp, item))
 
+    def guide_row_sha(self, ident):
+        """The hash of the guide's row `ident` in the guide that was handed in, else None."""
+        if self.guide is None:
+            return None
+        found = next((i for i in self.guide.value.get("items", []) if isinstance(i, dict) and i.get("id") == ident), None)
+        return found.get("sha256") if found else None
+
+    def reading(self, row):
+        """How the hash a ledger row carries is read (E3): `same` as the plan item's own; `older`, the hash of the guide's row, which is
+        what a ledger made before revision 5 holds there; `changed`, which is neither (the item reads differently now from the item that
+        was scored); None where there is nothing to compare (no hash, or the plan item was not handed in)."""
+        plan = self.plans.get((library_of(row.library), row.item)) if row.library else None
+        if plan is None or not row.item_sha256:
+            return None
+        if plan[1].get("sha256") == row.item_sha256:
+            return "same"
+        if row.row_sha256 is None and row.item_sha256 == self.guide_row_sha(row.row):
+            return "older"
+        return "changed"
+
+    def guide_changed(self, row):
+        """Whether the guide row this row says it was scored on (`row_sha256`) reads differently in the guide handed in."""
+        now = self.guide_row_sha(row.row)
+        return bool(row.row_sha256 and now and row.row_sha256 != now)
+
+    def acts(self, lib, item):
+        """Whether an item is work an operator can do (E2): the registry says `acts: true` for its kind. The kind is the item's in the
+        document of its library that was handed in; where none of that library's documents was handed in, the kind is what the shape of
+        its ID says (a shape that fits no kind, or kinds that disagree, is taken as work: it is not guessed away)."""
+        plan = self.plans.get((lib, item))
+        if plan is not None:
+            return REGISTRY.acts(lib, plan[1].get("kind")) is True
+        if any(held_lib == lib for held_lib, _ in self.plans):
+            return False                                            # its document was handed in and does not hold it as work
+        module = REGISTRY.find(lib) or {}
+        flags = {REGISTRY.acts(lib, kind) for kind, shape in (module.get("kinds") or {}).items() if re.fullmatch(shape, item)}
+        return flags != {False}
+
     def guide_holds(self, ident):
         return self.guide is not None and any(isinstance(i, dict) and i.get("id") == ident for i in self.guide.value.get("items", []))
 
@@ -324,6 +391,10 @@ class Held:
         for inp in self.loaded._all():
             if inp.kind != "catalogue":
                 continue
+            if isinstance(inp.value, dict) and "content_sha256" not in inp.value and inp.value.get("schema") == snapshot.SCHEMA:
+                # a catalogue that carries no hash of its content is a catalogue handed in, not a fault: no item is named from it (E8)
+                self.ctx.skip(inp, "a catalogue snapshot with no content_sha256: it is not believed, so no item is named from it", False)
+                continue
             try:
                 one = snapshot.from_document(inp.value)
             except snapshot.Unreadable as bad:
@@ -360,6 +431,7 @@ def make_leads(held, ctx):
         return groups.setdefault((lib, item), {"rows": [], "issues": [], "outcomes": []})
 
     nolib, unknown_lib = [], []
+    behind = {(i["lib"], i["item"]) for i in held.issues if i["lib"]} | {(o["lib"], o["item"]) for o in held.outcomes if o["lib"]}
     for row in (ledger.rows if ledger else []):
         lib = library_of(row.library) if row.library else None
         if lib is None:
@@ -367,6 +439,8 @@ def make_leads(held, ctx):
         elif not carriable(lib, row.item):
             ctx.gap("GAP-ledger-rows", f"the item {row.item} of the ledger cannot be carried as an ID: it is left out",
                     "give the item a plain ID in the ledger", GUIDE)
+        elif row.kind == "item" and (lib, row.item) not in behind and not held.acts(lib, row.item):
+            ctx.aside += 0 if row.settled else 1             # E2: an item that is not work gets no lead (a measure row is read whatever its item is)
         else:
             group(lib, row.item)["rows"].append(row)
     if nolib:
@@ -522,15 +596,20 @@ def item_lead(held, ctx, lib, item, rows, g):
     if plan is None and dropped is None and rows:
         ctx.gap(f"GAP-plan-{lib}", f"The plan of {lib} was not handed in, so its items are named as the ledger names them.",
                 f"hand in the phase document of {lib} that was scored", lib)
-    if plan is not None and rows and rows[0].item_sha256 and plan[1].get("sha256") != rows[0].item_sha256:
-        ctx.gap(f"GAP-changed-{item}", f"{item} of {lib} reads differently now from the item that was scored.",
-                "look at what changed in the plan since the ledger was made", "person")
+    if any(held.reading(r) == "changed" for r in rows):
+        ctx.pool("changed", "These items read differently now from the items that were scored.", "look at what changed in the plan since the ledger was made",
+                 "person", item, f"GAP-changed-{item}", f"{item} of {lib} reads differently now from the item that was scored.", "GAP-changed")
+    if any(held.guide_changed(r) for r in rows):
+        ctx.pool("guide-changed", "The guide rows these items were scored on read differently now.", "score the item again against the guide handed in, "
+                 "or hand in the guide that was used", GUIDE, item, f"GAP-guide-changed-{item}",
+                 f"{item} of {lib}: the guide row it was scored on reads differently now.", "GAP-guide-changed")
     for issue in g["issues"]:
         rec = issue["rec"]
         template = PROPOSES.get(rec["kind"])
         if template:
             said = ctx.fit(template.format(item=item, lib=lib, what=rec["what"]), issue["inp"].name, 380)
-            lead.propose(issue["lesson"], said, lib, base + [(issue["inp"].sha256, issue["lesson"])], cite(held, "issue", issue["inp"], rec))
+            lead.propose(issue["lesson"], said, lib, base + [(issue["inp"].sha256, issue["lesson"])], cite(held, "issue", issue["inp"], rec),
+                         change=CHANGES[rec["kind"]], about=item)
     if plan is not None:
         rests = [r.get("id") for r in plan[1].get("rests_on", []) if isinstance(r, dict) and isinstance(r.get("id"), str)]
         lines = [r for r in rests if r.startswith("ln-")]
@@ -541,7 +620,8 @@ def item_lead(held, ctx, lib, item, rows, g):
                       because="what the plan item itself rests on")
     if not g["issues"] and not any(r.reason for r in rows):
         what = NO_WHY if worst and worst.score in ("not-done", "not-met") else f"{worst.score if worst else 'not scored'}, and nothing was noted about why"
-        ctx.gap(f"GAP-why-{lib}-{item}", f"{item} of {lib}: {what}.", "log an issue against the item, or give the scorer's reason", "person")
+        ctx.pool(f"why {what}", f"{what}.", "log an issue against the item, or give the scorer's reason", "person", item,
+                 f"GAP-why-{lib}-{item}", f"{item} of {lib}: {what}.", "GAP-why-" + re.sub(r"[^a-z0-9]+", "-", what.split(",")[0]).strip("-"))
     return lead
 
 
@@ -551,11 +631,9 @@ def unknown_lead(held, ctx, unknown_rows):
         base += base_rests(held, lib, item, rows)
     first = next((r for _, _, rows in unknown_rows for r in rows if r.citable), None)
     side_rows = []
-    for lib, item, rows in unknown_rows[:ROWS_LEFT]:
+    for lib, item, rows in unknown_rows:                    # each item by its ID: nothing is left out for length
         for row in rows:
             side_rows.append(side("Scored", f"unknown ({item} of {lib})", held.ledger_input, row.cite, ctx=ctx))
-    if len(unknown_rows) > ROWS_LEFT:
-        side_rows.append(side("Scored", f"unknown, and {len(unknown_rows) - ROWS_LEFT} more items", held.ledger_input, ctx=ctx))
     n = len(unknown_rows)
     lead = Lead("eval rows-left", "eval", f"Rows left unknown: {n} {'item has' if n == 1 else 'items have'} no issue and no outcome behind "
                 f"{'it' if n == 1 else 'them'}.", base, label="rows left unknown",
@@ -563,6 +641,7 @@ def unknown_lead(held, ctx, unknown_rows):
                 beside=side_rows)
     ctx.gap("GAP-rows-unknown", f"{len(unknown_rows)} ledger rows are left unknown with nothing behind them.", "write the outcome of each item, or log "
             "an issue against it", "person")
+    ctx.gaps["GAP-rows-unknown"]["items"] = sorted({item for _, item, _ in unknown_rows})
     return lead
 
 
@@ -607,7 +686,8 @@ def lesson_lead(held, ctx, lesson):
             continue
         said = ctx.fit(f"Change the content or plan of {target}" + (f" ({named})" if named and target == lib else "") + ": " + row["change"],
                        inp.name, 380)
-        lead.propose(str(number), said, target, rest, {"kind": "lesson", "input": inp.sha256, "id": ident, "name": inp.name})
+        lead.propose(str(number), said, target, rest, {"kind": "lesson", "input": inp.sha256, "id": ident, "name": inp.name},
+                     about=named if named and target == lib and carriable(named) else None)
     return lead
 
 
@@ -852,6 +932,15 @@ def build(loaded, case, made_at):
             proposed.pop(row["id"], None)
             reads.append({**mark, "effect": "applied" if applied else "nothing-to-change"})
             continue
+        if now is not None and now["kind"] == PROPOSAL and now["state"] == "proposed" and proposed.get(about["item"], {}).get("item", 1) is None:
+            # E1 (c): a lesson is applied by the module it is for. LEARN shows the decision beside the proposal and changes nothing.
+            if about["item_sha256"] != now["sha256"]:
+                reads.append({**mark, "effect": "stale"})
+                continue
+            said = side("Decided", f"{rec['decision']}, {rec['by']}, {rec['made_at'][:10]}", inp, rec["id"], ctx=ctx)
+            final[about["item"]] = {**now, "beside": [*now.get("beside", []), said]}
+            reads.append({**mark, "effect": "nothing-to-change"})
+            continue
         fits = now is not None and (about["item_sha256"] == now["sha256"] or proposed.get(about["item"], {}).get("item", 1) is None)
         if not fits or (now["state"] == "retired" and rec["decision"] == "accept"):
             reads.append({**mark, "effect": "stale"})
@@ -886,6 +975,7 @@ def build(loaded, case, made_at):
         if out["inp"].sha256 not in held.used:
             ctx.skip(out["inp"], "an outcome goes to EVAL: it is shown beside a lead only where one is made for its item, and then only the newest"
                      , False)
+    ctx.settle()
     for name in sorted(ctx.cuts):
         ctx.unused.append({"name": name, "why": "a text of it was cut at 400 characters", "fault": True})
     items = order(final)
@@ -942,6 +1032,17 @@ def assumptions(held, ctx):
             n = held.ledger.unplanned
             rows.append({"id": "ASM-unplanned", "text": f"{n} {'row' if n == 1 else 'rows'} of the ledger {'is' if n == 1 else 'are'} marked unplanned "
                          f"and {'names' if n == 1 else 'name'} no item: counted, and no lead is made.", "stands_for": "whatever work no plan asked for"})
+    older = sum(1 for r in (held.ledger.rows if held.ledger else []) if held.reading(r) == "older")
+    if older:
+        rows.append({"id": "ASM-older-ledger", "text": f"The ledger is of an older shape: in {older} {'row' if older == 1 else 'rows'} `item_sha256` holds the hash of "
+                     "the guide's row, not of the plan item, so those rows are compared with the guide's row and no gap is made for them.",
+                     "stands_for": "which hash an older ledger holds"})
+    if ctx.aside:
+        n = ctx.aside
+        rows.append({"id": "ASM-not-work", "text": f"{n} ledger {'row' if n == 1 else 'rows'} not scored done or met {'was' if n == 1 else 'were'} set aside: "
+                     "the item is not work an operator can do (a limit, a goal, an effect) or no handed-in document holds it as such, so no "
+                     "lead is made for it and it is not counted among the rows left unknown.",
+                     "stands_for": "which items are work an operator can do"})
     if held.issues:
         rows.append({"id": "ASM-issues", "text": "An issue that names an item is about that item, whatever its date.",
                      "stands_for": "which item each issue concerns"})

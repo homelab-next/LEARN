@@ -486,17 +486,23 @@ class Inputs(Case):
         self.assertEqual((row["why"], row["fault"]), ("an older ledger: the newest one is used", False))
         self.assertEqual(code, 0)
 
-    def test_a_decision_by_a_model_counts_for_nothing_and_a_person_takes_a_proposal(self):
+    def test_a_decision_by_a_model_counts_for_nothing_and_a_persons_is_shown_beside_the_proposal_and_applies_nothing(self):
+        # revision 5, E1 (c): a lesson is applied by the module it is for. LEARN shows the decision beside its proposal and changes nothing.
         data, _, _ = make(self.paths)
         prop = items_of(data, "proposal")[0]
-        for who, effect, state in (("model:drafter", "counts-for-nothing", "proposed"), ("person:owner", "applied", "current")):
+        for who, decision, effect, shown in (("model:drafter", "accept", "counts-for-nothing", []),
+                                             ("person:owner", "accept", "nothing-to-change", ["accept, person:owner, 2026-12-15"]),
+                                             ("person:owner", "reject", "nothing-to-change", ["reject, person:owner, 2026-12-15"])):
             path = self.dir / f"decision-{who[:3]}.toml"
             path.write_text(
-                f'schema = "phase-decision/1"\nid = "D-{who[:3]}"\ndecision = "accept"\nby = "{who}"\nmade_at = "{fx.T2}"\n\n[about]\n'
+                f'schema = "phase-decision/1"\nid = "D-{who[:3]}"\ndecision = "{decision}"\nby = "{who}"\nmade_at = "{fx.T2}"\n' + ('reason = "not now"\n' if decision == "reject" else "") + '\n[about]\n'
                 f'library = "learn"\nitem = "{prop["id"]}"\nitem_sha256 = "{prop["sha256"]}"\n', encoding="utf-8")
-            after, _, _ = make([*self.paths, path])
+            after, text, _ = make([*self.paths, path])
             self.assertEqual([r["effect"] for r in after["read"] if r["kind"] == "decision"], [effect])
-            self.assertEqual(next(i for i in after["items"] if i["id"] == prop["id"])["state"], state)
+            now = next(i for i in after["items"] if i["id"] == prop["id"])
+            self.assertEqual((now["state"], now["sha256"], after["changes"]), ("proposed", prop["sha256"], []))   # nothing is applied here
+            self.assertEqual([r["text"] for r in now.get("beside", []) if r["label"] == "Decided"], shown)
+            self.assertIn(prop["id"], [p["id"] for p in after["proposed"]])
 
     def test_an_outcome_never_edits_an_item_it_goes_beside_the_lead(self):
         outcome = self.dir / "outcome-9.toml"
@@ -617,8 +623,9 @@ class Describe(unittest.TestCase):
     def test_describe_says_what_17_7_asks_for_phase(self):
         said = describe.build()
         self.assertEqual(set(said["phase"]) - {"forms"}, set(["inputs", "item_kinds", "id_shape", "same_thing", "catalogues", "siblings",
-                                                             "reference_content", "case_work", "complete_input", "view"]))
-        self.assertEqual(said["part17_revision"], 4)
+                                                             "reference_content", "case_work", "complete_input", "view", "kinds"]))
+        self.assertEqual((said["part17_revision"], said["part17_patch"]), (5, 1))
+        self.assertEqual(said["phase"]["kinds"], [{"kind": k, "acts": False} for k in said["phase"]["item_kinds"]])
         self.assertEqual(said["phase"]["view"]["option"], "--for")
         self.assertTrue(set(said["phase"]["view"]["values"]) <= set(REGISTRY.modules))
         self.assertEqual(said["phase"]["item_kinds"], ["lead", "look", "proposal"])

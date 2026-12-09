@@ -55,14 +55,21 @@ def guide_document(folder, plan, made_at=T0):
     return path, prepared
 
 
-def ledger(folder, plan, guide, scores, made_at, name, by="persona:scorer", measure=("not-met", "No value was recorded within the target.")):
+def ledger(folder, plan, guide, scores, made_at, name, by="persona:scorer", measure=("not-met", "No value was recorded within the target."),
+           older=False):
+    """A filled ledger. Revision 5 shape: `item_sha256` is the plan item's own hash and `row_sha256` the guide row's. `older=True` writes
+    what EVAL wrote before: the guide row's hash in `item_sha256` and no `row_sha256`."""
     sha = {i["id"]: i["sha256"] for i in plan["items"]}
+    rows = {i["id"]: i["sha256"] for i in guide["items"]}
     out = [f'schema = "eval-ledger/1"', f'guide = "{guide["sha256"]}"', f'by = "{by}"', f'made_at = "{made_at}"', ""]
     for n, (item, _) in enumerate(PLAN_ITEMS, 1):
         score, reason = scores[item]
-        out += ["[[row]]", f'row = "R-{n:02d}"', 'library = "plans"', f'item = "{item}"', f'item_sha256 = "{sha[item]}"',
+        row = f"R-{n:02d}"
+        out += ["[[row]]", f'row = "{row}"', 'library = "plans"', f'item = "{item}"',
+                f'item_sha256 = "{rows[row] if older else sha[item]}"', *([] if older else [f'row_sha256 = "{rows[row]}"']),
                 f'score = "{score}"', f'reason = "{reason}"', "evidence = []", ""]
-    out += ["[[row]]", 'row = "M-01"', 'library = "plans"', 'item = "PLN-0004"', f'item_sha256 = "{sha["PLN-0004"]}"',
+    out += ["[[row]]", 'row = "M-01"', 'library = "plans"', 'item = "PLN-0004"',
+            f'item_sha256 = "{rows["M-01"] if older else sha["PLN-0004"]}"', *([] if older else [f'row_sha256 = "{rows["M-01"]}"']),
             f'score = "{measure[0]}"', f'reason = "{measure[1]}"', "evidence = []", ""]
     path = Path(folder) / name
     path.write_text("\n".join(out), encoding="utf-8")

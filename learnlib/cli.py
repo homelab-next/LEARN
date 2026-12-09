@@ -85,9 +85,10 @@ def parser():
     ph.add_argument("--made-at", dest="made_at", help="when this was made: a real UTC time, YYYY-MM-DDTHH:MM:SSZ")
     ph.add_argument("--out", help="write the document into this folder under its name and print the name")
     ph.add_argument("--for", dest="for_", metavar="TOKEN", help="print only what is addressed to this module")
-    ph.add_argument("--catalogue", action="append", default=[], metavar="FILE", help="a library-catalogue/1 snapshot; repeatable")
+    ph.add_argument("--catalogue", action="append", default=[], metavar="FILE", help="a library-catalogue/1 snapshot; repeatable (an older spelling: a snapshot may be handed in as an INPUT)")
     phase = sub.add_parser("phase", parents=[ph], help="from a scored ledger and issues: where to look, and what to propose")
-    phase.add_argument("inputs", nargs="*", metavar="INPUT")
+    phase.add_argument("inputs", nargs="*", metavar="INPUT",
+                       help="any number of paths, in any order: phase documents, records, folders, library-catalogue/1 snapshots")
     for word in ("outcome", "issue"):
         form = sub.add_parser(word, parents=[only], help=f"print a blank phase-{word}/1 form to fill (the form is the spine's)")
         form.add_argument("verb", choices=["new"])

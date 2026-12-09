@@ -213,11 +213,13 @@ class Short(unittest.TestCase):
             for item in data["items"]:
                 for row in [*item.get("shown", []), *item.get("beside", [])]:
                     self.assertNotIn("\n", row["text"])
-            self.assertEqual({r["label"] for i in data["items"] for r in i.get("shown", [])}, set())
+            # revision 5: only a proposal has `shown` rows, the two a receiving module reads as data (docs/phase-document.md)
+            self.assertEqual({r["label"] for i in data["items"] for r in i.get("shown", [])}, {"Change", "About"})
+            self.assertEqual({i["kind"] for i in data["items"] if i.get("shown")}, {"proposal"})
 
     def test_describe_keeps_the_full_list_of_readers(self):
         self.assertEqual(describe.build()["phase"]["view"]["values"], sorted(REGISTRY.modules))
-        self.assertEqual(describe.build()["part17_revision"], 4)
+        self.assertEqual(describe.build()["part17_revision"], 5)
 
 
 if __name__ == "__main__":
