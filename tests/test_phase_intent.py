@@ -51,14 +51,14 @@ class Intent(unittest.TestCase):
         self.assertEqual((lead["for"], lead["asks"], lead["state"]), ("plans", "attention", "current"))
         beside = {r["label"]: r["text"] for r in lead["beside"]}
         self.assertEqual(beside["Scored"], "done")
-        self.assertEqual(beside["Intent"], "does not meet intent: The period agreed is not the one the owner needs.")
-        self.assertEqual(self.labels(lead), ["Planned", "Scored", "Intent"])
+        self.assertEqual(beside["Intent grade"], "does not meet intent: The period agreed is not the one the owner needs.")
+        self.assertEqual(self.labels(lead), ["Planned", "Scored", "Intent grade"])
         self.assertEqual([i for i in items_of(data, "proposal") if "PLN-0002" in i["text"]], [])
 
     def test_done_and_partly_meeting_the_intent_says_to_look_at_what_was_left_out(self):
         lead = self.lead(self.run_with(INTENTS), "PLN-0003")                # done-differently counts as done
         self.assertEqual(lead["text"], "PLN-0003 of plans was done, and it served the intent only in part: look at what was left out.")
-        self.assertEqual(self.labels(lead), ["Planned", "Scored", "Reason", "Intent"])
+        self.assertEqual(self.labels(lead), ["Planned", "Scored", "Reason", "Intent grade"])
         done = self.run_with({"PLN-0001": (P, "Half.")}, {**SCORES, "PLN-0003": ("done", "")})
         self.assertEqual(self.lead(done, "PLN-0001")["text"], "PLN-0001 of plans was done, and it served the intent only in part: look at what was left out.")
 
@@ -82,7 +82,7 @@ class Intent(unittest.TestCase):
         self.assertNotIn("lead plans PLN-0001", own)
         older = self.run_with(None)
         self.assertEqual(self.lead(data, "PLN-0006")["text"], self.lead(older, "PLN-0006")["text"])          # not done, did not meet: as before
-        self.assertEqual(self.labels(self.lead(data, "PLN-0006")), ["Planned", "Scored", "Reason", "Intent"])
+        self.assertEqual(self.labels(self.lead(data, "PLN-0006")), ["Planned", "Scored", "Reason", "Intent grade"])
         self.assertEqual(self.labels(self.lead(older, "PLN-0006")), ["Planned", "Scored", "Reason"])
 
     def test_no_wording_of_a_lead_or_proposal_says_why(self):
@@ -102,7 +102,7 @@ class Intent(unittest.TestCase):
         self.assertEqual([r["text"] for r in joined["beside"]],       # PLN-0007 has a lead of its own and shows its reason there
                          ["cannot tell (PLN-0008 of plans): No intent was handed in.", "cannot tell (PLN-0009 of plans): Nothing was handed in."])
         self.assertIn("2 items", joined["text"])
-        self.assertEqual(self.labels(self.lead(data, "PLN-0007")), ["Planned", "Scored", "Reason", "Intent"])
+        self.assertEqual(self.labels(self.lead(data, "PLN-0007")), ["Planned", "Scored", "Reason", "Intent grade"])
         self.assertEqual(self.lead(data, "PLN-0007")["beside"][-1]["text"], "cannot tell: No intent was handed in.")
 
     def test_how_many_rows_got_each_word_is_in_the_headline(self):
@@ -122,7 +122,7 @@ class Intent(unittest.TestCase):
         self.assertEqual([a["id"] for a in data["assumptions"] if "intent" in a["id"]], ["ASM-no-intent"])
         self.assertFalse([g for g in data["gaps"] if "intent" in g["id"]])
         self.assertNotIn("Intent graded", data["headline"])
-        self.assertFalse([r for i in data["items"] for r in i.get("beside", []) if r["label"] == "Intent"])
+        self.assertFalse([r for i in data["items"] for r in i.get("beside", []) if r["label"] == "Intent grade"])
         self.assertEqual(sorted(phase.split_key(i)[1] for i in items_of(data, "lead")),
                          ["lead plans PLN-0003", "lead plans PLN-0004", "lead plans PLN-0005", "lead plans PLN-0006", "lead plans PLN-0007"])
         graded = self.run_with(INTENTS)
@@ -158,7 +158,7 @@ class Intent(unittest.TestCase):
         data = make([*self.base, second_ledger, path], made_at=fx.T2)[0]
         lead = self.lead(data, "PLN-0002")
         self.assertEqual(lead["state"], "retired")
-        self.assertEqual([r["label"] for r in lead["beside"]], ["Planned", "Scored", "Intent"])
+        self.assertEqual([r["label"] for r in lead["beside"]], ["Planned", "Scored", "Intent grade"])
         self.assertEqual(lead["beside"][-1]["text"], "meets intent: Now it does.")
 
     def test_unknown_with_a_grade_shows_the_grade_in_the_joined_lead(self):
@@ -199,7 +199,7 @@ class TheShippedIntentExample(unittest.TestCase):
         by = {phase.split_key(i)[1]: i for i in items_of(first, "lead")}
         wrong = by["lead plans PLN-0001"]
         self.assertEqual([(r["label"], r["text"]) for r in wrong["beside"]][1:],
-                         [("Scored", "done"), ("Intent", "does not meet intent: The checklist exists, but no log source was ever onboarded with it.")])
+                         [("Scored", "done"), ("Intent grade", "does not meet intent: The checklist exists, but no log source was ever onboarded with it.")])
         self.assertIn("did not serve the intent", wrong["text"])
         self.assertIn("served the intent only in part", by["lead plans PLN-0003"]["text"])
         self.assertIn("met without this work as planned", by["lead plans PLN-0004"]["text"])
@@ -223,7 +223,7 @@ class TheShippedIntentExample(unittest.TestCase):
             data = phasedoc.parse(path)[0]
             self.assertNotIn("Intent graded", data["headline"])
             self.assertIn("ASM-no-intent", {a["id"] for a in data["assumptions"]})
-            self.assertFalse([r for i in data["items"] for r in i.get("beside", []) if r["label"] == "Intent"])
+            self.assertFalse([r for i in data["items"] for r in i.get("beside", []) if r["label"] == "Intent grade"])
 
     def test_both_checkers_pass_each_document_alone_and_with_its_inputs_and_it_holds_no_real_path_or_address(self):
         import re

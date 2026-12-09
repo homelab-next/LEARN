@@ -113,7 +113,7 @@ class ReadsALedger:
                 work = next((r for r in rows if r.kind == "item"), None)
                 if key == f"lead {lib} {thing}" and work is not None and work.intent:
                     written = f"{work.intent}: {work.intent_why}" if work.intent_why else work.intent
-                    self.assertIn(written, [r["text"] for r in item["beside"] if r["label"] == "Intent"], f"{name}: {thing}")
+                    self.assertIn(written, [r["text"] for r in item["beside"] if r["label"] == "Intent grade"], f"{name}: {thing}")
                     self.assertIn(work.score, [r["text"] for r in item["beside"] if r["label"] == "Scored"], f"{name}: {thing}")
 
 
@@ -167,7 +167,7 @@ class AnOlderLedgerOfEval(ReadsALedger, unittest.TestCase):
         older, _ = phasecmd.document([str(p) for p in given], "C-0001", fx.T1)
         own = {phase.split_key(i)[1] for i in older["items"] if i["kind"] == "lead"}
         self.assertNotIn("lead eval intent-ungraded", own)
-        self.assertFalse([r for i in older["items"] for r in i.get("beside", []) if r["label"] == "Intent"])
+        self.assertFalse([r for i in older["items"] for r in i.get("beside", []) if r["label"] == "Intent grade"])
 
 
 class SyntheticLedgerShape(unittest.TestCase):

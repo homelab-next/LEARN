@@ -721,3 +721,29 @@ C8. **Existing tests.** None was loosened or changed. The cross test over EVAL's
 
 What is still awkward: a `cannot tell` item is in a gap and in a lead or beside another lead, which says the same thing in two places; and the
 screen note on the shipped examples (above) now fires.
+
+## Following revision 6
+
+Date: 2026-12-09. LEARN follows part 17, revision 6, patch 0 (HUB's `docs/revision-6.md`; `docs/adopting.md`, section 11). Version 0.2.0.
+
+D1. **Re-vendored.** `phasedoc.py`, `records.py`, `registry.toml`, `contract-17.md` are HUB's again (the spine code byte-equal, import lines apart), and
+    `docs/revision-6.md` is a copy of HUB's spec. `describe --json` says `part17_revision: 6`, `part17_patch: 0`, `phase.decisions: "delegable"`.
+D2. **`records.counts` for every decision.** `about_item` is `{library: learn, kind: <the kind of the item the decision is about>, change: None}`: a
+    LEARN item is not changed by a lesson, so there is no `Change` word, and the independent checker asks the same question the same way. A delegate's
+    decision that counts is applied as a person's (a rejection retires the item); the `changes` row's `also` holds the list and the entry, and
+    every `read` row of such a decision (applied, stale, nothing-to-change) carries `under`. A decision that does not count is
+    `counts-for-nothing` and its `unused` row is `counts for nothing: <the rule's reason>`. The old reason with no list handed in
+    (`a decision counts only when a person made it`) is now the rule's own, `no list of authorized actions was handed in`.
+D3. **The same-item rule** (`phase.same_item`). LEARN's own rows from proposals and decisions are its `proposed` rows and its `changes` rows caused
+    by a decision; a waiting row concerns the item it changes (the retire proposal for a lead) or itself. LEARN today makes one row for an item
+    (a decided retire proposal leaves `proposed`), so a document never gets the rows; a test drives the rule with two. LEARN reads no lesson
+    addressed to itself (it writes them), so the `concerns` form `learn:<ID>` never applies.
+D4. **Section 7 (a): what became of what was recommended.** Counts per maker and origin are `assumptions` rows (the data has no other free place:
+    an item would be a lead or a look and a count is neither), carried because a maker's name is handed-in text. One `look` for the hub per maker at
+    a share of 0.7 or more over at least 5; the look rests on the maker's recommended decisions, is added and changed as any item is (the cause is
+    the maker's newest decision, a `record` cause) and is retired when the share falls under the line. A decision with no `origin` is `not stated`
+    and is never counted among the recommended. The numbers are in the method row and in `phase.LOOK_SHARE`, `phase.LOOK_OVER`.
+D5. **Section 7 (b): the label is `Intent grade`** on every `beside` row LEARN writes for it. A `beside` row labelled `Intent` in an earlier
+    document is made again as `Intent grade` when the lead is renewed from a ledger (`SCORE_LABELS` still lists the old word for that).
+D6. **Existing tests changed because the rule changed, none loosened:** the six that said `part17_revision` was 5 (patch 2) say 6 (0); those that
+    read the label `Intent` say `Intent grade`. `tests/test_phase_r6.py` is new.

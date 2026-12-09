@@ -74,7 +74,7 @@ document the data allows and lists each gap with what would close it; handed not
 | `word` | the legend (`legend: true`): what a lead, a look and a proposal are; that a proposal changes nothing until a person takes it in the other module; that nothing here says why |
 
 What was handed in goes `beside` the lead (revision 3), as carried text with the hash of its input and the record's own ID: `Planned`
-(the item as planned, once), `Scored` and `Reason` (the scorer's word and one line, each cited by its ledger row), `Intent` (the intent grade and its why, written as the scorer wrote it, below), `Issue` for each
+(the item as planned, once), `Scored` and `Reason` (the scorer's word and one line, each cited by its ledger row), `Intent grade` (the intent grade and its why, written as the scorer wrote it, below), `Issue` for each
 issue logged, `Outcome` (the newest) and, for a plan that supersedes an earlier one and does not carry the item, `Not carried` (the
 reason). `beside` is outside a lead's hash, so a lead is the same item, hash and all, from cycle to cycle while the same thing is
 open, whatever issue is logged or outcome handed in.
@@ -87,7 +87,7 @@ writes (`kind`, `key`, `replaces`, `unplanned`, `[[objective]]` rows with `read`
 
 The intent grade (EVAL's `intent` and `intent_why` on a piece of work) is read beside the score and kept apart from it: the score says whether
 the work was done, the intent grade whether it served what was wanted. A lead for an item shows both, each in its own `beside` row (`Scored`,
-`Intent`), exactly as written. Four pairs get a lead of their own wording, each saying where to look and never why: done (or done differently)
+`Intent grade`), exactly as written. Four pairs get a lead of their own wording, each saying where to look and never why: done (or done differently)
 and the intent not met, "look at whether the plan asked for the right thing" (addressed to the module that planned it, `asks: attention`); done
 and the intent met in part, "look at what was left out"; not done or partly done and the intent met, "the intent was met without this work as
 planned: look at whether the step is still needed", with a proposal `Look at retiring <step>: its intent was met without it` (`Change` `other`,

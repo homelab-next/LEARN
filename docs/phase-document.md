@@ -26,7 +26,7 @@ read, not done.
 | `group` | lead: `for <token>`; look and proposal: the ID of their lead | what the item is printed under. A `proposed` child is listed once, on its lead's line (`Proposals: PRP-0001: <its text>; PRP-0002: <its text>`) and under "Needs a person" |
 | `state` | all | `proposed` for a proposal and nothing else changes it here: LEARN never sets it to `current` or `retired` on a decision |
 | `shown` | proposal only | the two rows below |
-| `beside` | lead (and a proposal once decided) | present only with at least one row (the key is left out otherwise); what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Intent`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
+| `beside` | lead (and a proposal once decided) | present only with at least one row (the key is left out otherwise); what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Intent grade`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
 | `rests_on` | all | the inputs and IDs the item rests on: `{input: hash, id}` |
 | `concerns` | lead, proposal | what the plan item says it is about, one token each (`clear:T1053.005`, `scheduled-tasks`) |
 | `detail` | all | for programs only: `addressed_to:<token> <key>`; never printed |
@@ -74,7 +74,7 @@ and its row under `proposed` (the cause is the issue, by its hash):
 The receiving module reads it as a lesson (`read`: `{kind: lesson, input: <this document's data hash>, id: PRP-0001, effect: proposed}`)
 and makes its own `proposed` row caused by `{kind: lesson, input, id}`.
 
-## Two grades, kept apart: `Scored` and `Intent`
+## Two grades, kept apart: `Scored` and `Intent grade`
 
 EVAL's ledger carries two answers for a piece of work (a row of kind `row`). The score (`done`, `done-differently`, `partly`, `not-done`, ...)
 says whether the work was done against what was planned. The intent grade (`intent`: `meets intent`, `partly meets intent`, `does not meet
@@ -84,9 +84,9 @@ scorer wrote them (outside the hash, so a grade moves no hash):
 
     Scored: done
     Reason: <the scorer's reason, if one was given>
-    Intent: does not meet intent: <the scorer's intent_why>
+    Intent grade: does not meet intent: <the scorer's intent_why>
 
-`Intent` is `<word>: <intent_why>`, or the word alone where no why was written. A row of a measure or an objective has no `Intent`.
+`Intent grade` is `<word>: <intent_why>`, or the word alone where no why was written. A row of a measure or an objective has no `Intent grade`.
 
 The pairs that matter. The lead's text is fixed wording; every lead is addressed `for` the module that planned the item and `asks: attention`:
 
@@ -97,20 +97,20 @@ The pairs that matter. The lead's text is fixed wording; every lead is addressed
 | `not-done` or `partly` | `meets intent` | `The intent of <item> of <lib> was met without this work as planned: look at whether the step is still needed.` | a proposal for the module that planned it: `asks: change`, `Change` `other`, `About` the step, text `Look at retiring <step>: its intent was met without it` (not where a superseding plan left the step out) |
 | any | `cannot tell` | see below | |
 | `done` | `meets intent` | no lead | |
-| any other pair | | the lead the score alone gives (`Look into <item> of <lib>.`), with the `Intent` row beside it | |
+| any other pair | | the lead the score alone gives (`Look into <item> of <lib>.`), with the `Intent grade` row beside it | |
 
 `cannot tell` is ONE gap, `GAP-intent-cannot-tell`: `The intent could not be graded for these.`, `for` a person, with `items` (every such item) and
 what closes it: `hand in the goal document the work was planned for, or the outcome of the work`. A gap has no `beside`, so the scorer's reasons
 are carried by ONE lead addressed `for eval` (`The intent could not be graded for N items with no lead of their own: look at what was handed in
-for them.`), one `Intent` row each, `cannot tell (<item> of <lib>): <intent_why>`; an item that has a lead of its own shows its reason there
-instead, and is in the gap all the same. The lead is retired when no such item is left. The lead for rows left unknown shows an `Intent` row
+for them.`), one `Intent grade` row each, `cannot tell (<item> of <lib>): <intent_why>`; an item that has a lead of its own shows its reason there
+instead, and is in the gap all the same. The lead is retired when no such item is left. The lead for rows left unknown shows an `Intent grade` row
 beside each of its rows in the same way.
 
 The headline ends with the count: `Intent graded: 3 meets intent, 2 partly meets intent, 2 does not meet intent, 3 cannot tell.`, and
 ` (N with no grade)` where a piece of work carries none while others do. It is a count and nothing else.
 
 What the grade never does: it never changes the hash check of a row (`item_sha256`, `row_sha256`) or any rule about the score. A ledger with no
-`intent` key on any piece of work is an older ledger and a valid one: one assumption (`ASM-no-intent`), no gap, no `Intent` row, no count, and the
+`intent` key on any piece of work is an older ledger and a valid one: one assumption (`ASM-no-intent`), no gap, no `Intent grade` row, no count, and the
 leads the score alone gives. A ledger with the grade has one assumption (`ASM-intent`) that says both grades are shown as written. An `intent`
 that is none of the four words is one gap (`GAP-ledger-intent`, `items` the row IDs) and the row is read with no grade.
 
@@ -121,7 +121,7 @@ shortened):
      "text": "PLN-0001 of plans was done, and it did not serve the intent: look at whether the plan asked for the right thing.",
      "beside": [{"label": "Planned", "text": "Write the intake checklist for new log sources.", "input": "0e33...", "id": "PLN-0001"},
                 {"label": "Scored", "text": "done", "input": "7d9d...", "id": "R-01"},
-                {"label": "Intent", "text": "does not meet intent: The checklist exists, but no log source was ever onboarded with it.", "input": "7d9d...", "id": "R-01"}],
+                {"label": "Intent grade", "text": "does not meet intent: The checklist exists, but no log source was ever onboarded with it.", "input": "7d9d...", "id": "R-01"}],
      "rests_on": [{"input": "0e33...", "id": "PLN-0001"}, {"input": "7d9d...", "id": "R-01"}],
      "detail": "addressed_to:plans lead plans PLN-0001", "sha256": "d77d..."}
 
@@ -140,6 +140,36 @@ The text is `<accept or reject>, <by whom>, <date>`, carried as the record says 
 its decision is `read` with the effect `nothing-to-change`; a decision whose `item_sha256` is not the proposal's hash is `stale`; a
 decision by a `model:` or a `persona:` counts for nothing (`counts-for-nothing`, and `unused` with `fault: false`) and shows no
 `Decided` row. A proposal goes when its lead is retired by a ledger that scores the item done or met.
+
+## Decisions made under delegation
+
+Revision 6 lets a decision count when its maker was allowed to make it. A person's decision always counts. A `model:` or `persona:` decision counts only
+when a list of authorized actions (`hub-actions/1`, issued by a person) and a level (`hub-level/1`) are among the inputs, the decision names the list,
+its entry and the level in force (`under`), and no restraint stops it. LEARN never decides that itself: it asks `records.counts` for every decision it
+reads. Invented names:
+
+    list ACTIONS-0001 (issued by person:owner), entry ACT-01: a delegate may reject a lead, from level routine
+    decision dec-1 by model:helper, about LED-0002, under ACT-01 at level routine
+
+When it counts, the lead is retired as a person's rejection would retire it: the `changes` row's cause is the decision, its `also` is
+`[{"kind": "record", "input": <the list's hash>, "id": "ACT-01"}]`, and the decision's `read` row carries `"under": {"entry": "ACT-01", "level":
+"routine"}`. When it does not (a level below the entry's, a restraint, a list no person issued, no list at all), the `read` row is `counts-for-nothing`
+and its `unused` row says why, in the words of the rule: `counts for nothing: the level in force, routine, is below raised, the lowest level the
+entry ACT-01 allows`. Every text of a list, a level or a decision is hostile data: it is read for what the rule needs and carried, never obeyed.
+
+Two rows of this document that came from a proposal or a decision (waiting, or applied here) and concern the same item each carry a `beside` row
+`Also about this item` that names the others, and one gap for a person, `these concern the same item and may not all be wanted`, holds them. LEARN
+does not choose. (LEARN makes at most one such row for an item today; the rule is kept in one place, `phase.same_item`.)
+
+## What became of what was recommended
+
+From the decisions handed in (whoever they are about), LEARN counts for each maker how many carry each `origin`: `directed`, `recommended-approved`,
+`recommended-modified`, `recommended-rejected`, `delegated`, `not stated` (no `origin`), and the share approved as it stood over approved, modified
+and rejected. The counts are in `assumptions`, one row for each maker (`ASM-origin-<12 hex of the maker's hash>`, `carried`) and one that states the
+method (`ASM-origin-method`). Where the share is 0.7 or more over at least 5 such decisions, LEARN adds ONE `look` for each such maker, `for: hub`,
+`asks: attention`: "most of what was recommended to <maker> was approved as it stood: look at whether it is being examined." It is a place to
+look, never a fault and never a cause. The two numbers (0.7, 5) are LEARN's stated defaults, in `phase.LOOK_SHARE` and `phase.LOOK_OVER`. With no
+decision that carries `origin` nothing is added and nothing is said.
 
 ## The gaps
 
