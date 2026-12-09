@@ -9,7 +9,7 @@ proposal, makes it its own `proposed` row, and a person decides there.
 
 | Kind | ID | What it is | State |
 |---|---|---|---|
-| `lead` | `LED-0001` | one place where something was not done or not met: an item (or objective) the ledger did not score done or met, an issue that names no item, a lesson, or the one lead for rows left unknown. Everything handed in about it is `beside` it | `current`, then `retired` when the next ledger scores the item done or met |
+| `lead` | `LED-0001` | one place where something was not done or not met, or was done and did not serve the intent: an item (or objective) the ledger did not score done or met, a done item whose intent grade says the intent was not met or met in part, an issue that names no item, a lesson, the one lead for rows left unknown, or the one lead for intents that could not be graded. Everything handed in about it is `beside` it | `current`, then `retired` when the next ledger scores the item done or met (and, for a done item, grades its intent met) |
 | `look` | `LOK-0001` | one further place to look under a lead that LEARN names itself: what the plan item rests on, the item a lesson concerns | `current` |
 | `proposal` | `PRP-0001` | a change addressed to a module, only where an issue or a lesson supports it | `proposed` until a person takes it in the module it is for |
 | `word` | `WORD-lead` ... | the legend (`legend: true`) | `current` |
@@ -26,7 +26,7 @@ read, not done.
 | `group` | lead: `for <token>`; look and proposal: the ID of their lead | what the item is printed under. A `proposed` child is listed once, on its lead's line (`Proposals: PRP-0001: <its text>; PRP-0002: <its text>`) and under "Needs a person" |
 | `state` | all | `proposed` for a proposal and nothing else changes it here: LEARN never sets it to `current` or `retired` on a decision |
 | `shown` | proposal only | the two rows below |
-| `beside` | lead (and a proposal once decided) | present only with at least one row (the key is left out otherwise); what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
+| `beside` | lead (and a proposal once decided) | present only with at least one row (the key is left out otherwise); what was handed in, as it was written, outside the hash: `Planned`, `Scored`, `Reason`, `Intent`, `Issue`, `Outcome`, `Lane`, `Lesson`, `Says`, `Decided` |
 | `rests_on` | all | the inputs and IDs the item rests on: `{input: hash, id}` |
 | `concerns` | lead, proposal | what the plan item says it is about, one token each (`clear:T1053.005`, `scheduled-tasks`) |
 | `detail` | all | for programs only: `addressed_to:<token> <key>`; never printed |
@@ -74,6 +74,60 @@ and its row under `proposed` (the cause is the issue, by its hash):
 The receiving module reads it as a lesson (`read`: `{kind: lesson, input: <this document's data hash>, id: PRP-0001, effect: proposed}`)
 and makes its own `proposed` row caused by `{kind: lesson, input, id}`.
 
+## Two grades, kept apart: `Scored` and `Intent`
+
+EVAL's ledger carries two answers for a piece of work (a row of kind `row`). The score (`done`, `done-differently`, `partly`, `not-done`, ...)
+says whether the work was done against what was planned. The intent grade (`intent`: `meets intent`, `partly meets intent`, `does not meet
+intent`, `cannot tell`; with `intent_why`, one line, where the word needs it) says whether it served what was wanted. LEARN reads both, grades
+neither and never reads one against the other except to say where to look. A lead for an item shows both, each in its own `beside` row, as the
+scorer wrote them (outside the hash, so a grade moves no hash):
+
+    Scored: done
+    Reason: <the scorer's reason, if one was given>
+    Intent: does not meet intent: <the scorer's intent_why>
+
+`Intent` is `<word>: <intent_why>`, or the word alone where no why was written. A row of a measure or an objective has no `Intent`.
+
+The pairs that matter. The lead's text is fixed wording; every lead is addressed `for` the module that planned the item and `asks: attention`:
+
+| Score | Intent grade | Lead (its text) | Also |
+|---|---|---|---|
+| `done` or `done-differently` | `does not meet intent` | `<item> of <lib> was done, and it did not serve the intent: look at whether the plan asked for the right thing.` | |
+| `done` or `done-differently` | `partly meets intent` | `<item> of <lib> was done, and it served the intent only in part: look at what was left out.` | |
+| `not-done` or `partly` | `meets intent` | `The intent of <item> of <lib> was met without this work as planned: look at whether the step is still needed.` | a proposal for the module that planned it: `asks: change`, `Change` `other`, `About` the step, text `Look at retiring <step>: its intent was met without it` (not where a superseding plan left the step out) |
+| any | `cannot tell` | see below | |
+| `done` | `meets intent` | no lead | |
+| any other pair | | the lead the score alone gives (`Look into <item> of <lib>.`), with the `Intent` row beside it | |
+
+`cannot tell` is ONE gap, `GAP-intent-cannot-tell`: `The intent could not be graded for these.`, `for` a person, with `items` (every such item) and
+what closes it: `hand in the goal document the work was planned for, or the outcome of the work`. A gap has no `beside`, so the scorer's reasons
+are carried by ONE lead addressed `for eval` (`The intent could not be graded for N items with no lead of their own: look at what was handed in
+for them.`), one `Intent` row each, `cannot tell (<item> of <lib>): <intent_why>`; an item that has a lead of its own shows its reason there
+instead, and is in the gap all the same. The lead is retired when no such item is left. The lead for rows left unknown shows an `Intent` row
+beside each of its rows in the same way.
+
+The headline ends with the count: `Intent graded: 3 meets intent, 2 partly meets intent, 2 does not meet intent, 3 cannot tell.`, and
+` (N with no grade)` where a piece of work carries none while others do. It is a count and nothing else.
+
+What the grade never does: it never changes the hash check of a row (`item_sha256`, `row_sha256`) or any rule about the score. A ledger with no
+`intent` key on any piece of work is an older ledger and a valid one: one assumption (`ASM-no-intent`), no gap, no `Intent` row, no count, and the
+leads the score alone gives. A ledger with the grade has one assumption (`ASM-intent`) that says both grades are shown as written. An `intent`
+that is none of the four words is one gap (`GAP-ledger-intent`, `items` the row IDs) and the row is read with no grade.
+
+A real lead that shows both grades (the shipped intent example, `learnlib/data/phase-examples-intent/documents/LEARN_20261208T090000Z.md`; hashes
+shortened):
+
+    {"id": "LED-0001", "kind": "lead", "state": "current", "for": "plans", "asks": "attention", "group": "for plans",
+     "text": "PLN-0001 of plans was done, and it did not serve the intent: look at whether the plan asked for the right thing.",
+     "beside": [{"label": "Planned", "text": "Write the intake checklist for new log sources.", "input": "0e33...", "id": "PLN-0001"},
+                {"label": "Scored", "text": "done", "input": "7d9d...", "id": "R-01"},
+                {"label": "Intent", "text": "does not meet intent: The checklist exists, but no log source was ever onboarded with it.", "input": "7d9d...", "id": "R-01"}],
+     "rests_on": [{"input": "0e33...", "id": "PLN-0001"}, {"input": "7d9d...", "id": "R-01"}],
+     "detail": "addressed_to:plans lead plans PLN-0001", "sha256": "d77d..."}
+
+The ten-item example (`learnlib/data/phase-examples`) is the older shape: its ledger has no `intent` key, and its documents say so in
+`ASM-no-intent`.
+
 ## A decision about a proposal
 
 A person's decision is a `phase-decision/1` whose `about` is `{library: learn, item: PRP-0001, item_sha256: <the proposal's own hash>}`
@@ -100,6 +154,8 @@ A gap that says the same about several items is ONE gap with `items` (the IDs, p
 | `GAP-lane-<library>-<item>` | the ledger scores a step `not-done`, `partly` or the like and the plan lists it under `Already done by record` (a step scored `done-differently` is no disagreement: it counts as done, E6) | |
 | `GAP-plan-<library>` | the plan of that library was not handed in (said only where NO document of the library was handed in: a ledger row for a measure, which the plan does not hold as an item, is no missing plan) | |
 | `GAP-rows-unknown` | N ledger rows are left unknown with nothing behind them | the items |
+| `GAP-intent-cannot-tell` | `The intent could not be graded for these.` (hand in the goal document or the outcome) | the items |
+| `GAP-ledger-intent` | rows carry an intent that is none of the four words, read with no grade | the row IDs |
 
 ## What a ledger says about the hash
 

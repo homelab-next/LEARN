@@ -678,3 +678,46 @@ B4. **"The plan of plans was not handed in" was wrong.** The gap was raised for 
     was handed in (as for `s2t` in the walk, which is true).
 B5. **The kit (H2, H3).** The three lesson rules report `not run: this module writes the lessons`; a proposed child is on its parent's line as
     `<ID>: <text>`, which the spine prints. A1 above is thereby closed.
+
+## The intent grade, and the pinning rule
+
+Date: 2026-12-08. EVAL's work rows now carry `intent` and `intent_why`; HUB's `docs/adopting.md` section 10 says what a library pins.
+
+C1. **Pinning (HUB `adopting.md`, section 10).** `tests/test_spine.py` now says it in its own words: the spine code is HUB's (import lines apart);
+    the registry copy is a CONSISTENT PART of HUB's (parsed; every entry the copy holds equals HUB's; HUB may hold more; an entry HUB lacks or that
+    differs fails; one test proves it with a doctored copy in a temporary folder); `contract-17.md` is HUB's while both report the same
+    `part17_revision` and `part17_patch` (else skipped, with the reason printed). `docs/contract.md`, the older copy of HUB's whole contract,
+    is no longer copied: it had gone out of date and HUB's rule is that no other HUB document is copied. The `hub` entry of the registry copy held
+    three fewer schemas (`hub-case/1`, `hub-index/1`, `hub-run/1`) than HUB's entry, which the rule calls an entry that differs; that one entry
+    was taken again, so the copy is again byte-equal to HUB's.
+C2. **Two grades, kept apart.** The score says whether the work was done, the intent grade whether it served what was wanted. A lead shows both
+    in `Scored` and `Intent` rows, as written. `Held.combo` is the one place where the pair is read: done (or done differently) and
+    `does not meet intent` is a lead for the module that planned it ("look at whether the plan asked for the right thing"); done and `partly meets
+    intent` ("look at what was left out"); `not-done` or `partly` and `meets intent` ("the intent was met without this work as planned: look
+    at whether the step is still needed") with a proposal to look at retiring it. Done and `meets intent` gives no lead. No wording says why.
+    A `done-differently` step with an intent met still gets the lead it always had (the older rule), with the `Intent` row beside it.
+C3. **`cannot tell`.** One gap with `items`. A gap holds no `beside` (17.3), and the scorer's reasons must be beside something, so one more lead,
+    for `eval`, holds them (as the lead for rows left unknown does); an item with a lead of its own shows its reason there. This is a lead
+    the brief did not name: the other way was to put the reasons in the gap's text, which carries LEARN's words and not the scorer's.
+C4. **The count is in the headline,** not in an item: the spine renders the headline as the first line of the text and any item would be
+    either a lead (it is not a place to look) or an assumption (it assumes nothing). The headline is one line and now ends with the count.
+C5. **An older ledger** (no `intent` key on any piece of work) gives `ASM-no-intent` and nothing else. `tests/fixtures/eval-older-ledger` is a
+    copy of EVAL's first example with its `intent` lines taken out, with the guide and plan documents of its folder, kept so that the older
+    shape is read where EVAL is not beside the repository. `intent` and `intent_why` are keys the reader now knows: they are no longer named
+    in `ASM-ledger-keys`.
+C6. **Nothing touches a hash.** `reading` and `guide_changed` do not look at the grade; a lead's hash is the same whatever grade its row
+    carries where the wording is the same (a test changes the word and the hash holds), and `beside` is outside the hash anyway. The lead's
+    own text does move with the pair, so a lead whose pair changes between cycles is a changed lead, as any change of text is.
+C7. **Two shipped examples, and length (only reported).** The ten-item example (`learnlib/data/phase-examples`) keeps its ledger of the older shape
+    and is the example of an older ledger (`ASM-no-intent`): its documents are 111 and 119 lines before and 112 and 120 now, two screens. A
+    second example, `learnlib/data/phase-examples-intent`, is a small cycle whose ledger carries the grade on every piece of work and holds every
+    pair (done and not met, done and met in part, not done and met with its proposal, done and met with no lead, cannot tell): its documents are
+    92 and 100 lines, two screens, and HUB's checker finds no problem and no note in either. The first try put the grade on the ten-item example;
+    that took it to three screens (88 screen lines of 80) and `test_the_ten_item_example_fits_two_screens...` failed. The test was left as it
+    is and the demonstration was moved to a folder of its own; nothing was cut or shortened. `tests/make_phase_examples.py` makes both.
+C8. **Existing tests.** None was loosened or changed. The cross test over EVAL's shipped ledgers had said "no lead for an item scored done"; it
+    now says "none unless its intent grade says the intent was not met or met in part" (it is the one test whose rule the intent grade changed),
+    and gains the older copy of a ledger as a second source. `tests/test_phase_intent.py` is new (21 tests); `learnlib/lint.py` is not touched.
+
+What is still awkward: a `cannot tell` item is in a gap and in a lead or beside another lead, which says the same thing in two places; and the
+screen note on the shipped examples (above) now fires.
