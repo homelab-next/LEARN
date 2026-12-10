@@ -683,9 +683,15 @@ def item_lead(held, ctx, lib, item, rows, g):
                                          plan[0].name), rests=[(plan[0].sha256, item)], carried=True, recommended=True,
                       because="what the plan item itself rests on")
     if worst is not None and not g["issues"] and not any(r.reason for r in rows):
-        what = NO_WHY if worst and worst.score in ("not-done", "not-met") else f"{worst.score if worst else 'not scored'}, and nothing was noted about why"
-        ctx.pool(f"why {what}", f"{what}.", "log an issue against the item, or give the scorer's reason", "person", item,
-                 f"GAP-why-{lib}-{item}", f"{item} of {lib}: {what}.", "GAP-why-" + re.sub(r"[^a-z0-9]+", "-", what.split(",")[0]).strip("-"))
+        measure = worst.kind == "measure"
+        what = NO_WHY if worst.score in ("not-done", "not-met") and not measure else f"{worst.score}, and nothing was noted about why"
+        close = "log an issue against the item, or give the scorer's reason"
+        pooled_id = "GAP-why-" + re.sub(r"[^a-z0-9]+", "-", what.split(",")[0]).strip("-")
+        if measure:                      # a measure is named by its ID and what it is called, and never pooled: the words alone do not say which one
+            who = f"{worst.row} ({item})"
+            ctx.pool(f"why {what} {worst.row}", f"{who}: {what}.", close, "person", item, f"GAP-why-{lib}-{item}", f"{who}: {what}.", pooled_id)
+        else:
+            ctx.pool(f"why {what}", f"{what}.", close, "person", item, f"GAP-why-{lib}-{item}", f"{item} of {lib}: {what}.", pooled_id)
     return lead
 
 

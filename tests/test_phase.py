@@ -216,6 +216,19 @@ class Proposals(Case):
         self.assertEqual(gap["text"], "PLN-0006 of plans: not done, and nothing was noted about why.")
         self.assertEqual(gap["for"], "person")
 
+    def test_a_measure_with_no_value_and_nothing_noted_is_named_in_the_line(self):
+        plan_path, plan = fx.plan_document(self.dir)
+        guide_path, guide = fx.guide_document(self.dir, plan)
+        done = {item: ("done", "") for item, _ in fx.PLAN_ITEMS}
+        led = fx.ledger(self.dir, plan, guide, done, fx.T1, "ledger-nv.toml", measure=("no-value", ""))
+        data, _, _ = make([plan_path, guide_path, led])
+        gap = next(g for g in data["gaps"] if g["id"].startswith("GAP-why"))
+        self.assertEqual(gap["text"], "M-01 (PLN-0004): no-value, and nothing was noted about why.")
+        led = fx.ledger(self.dir, plan, guide, done, fx.T1, "ledger-nm.toml", measure=("not-met", ""))
+        data, _, _ = make([plan_path, guide_path, led])
+        gap = next(g for g in data["gaps"] if g["id"].startswith("GAP-why"))
+        self.assertEqual(gap["text"], "M-01 (PLN-0004): not-met, and nothing was noted about why.")
+
     def test_a_reason_alone_proposes_nothing(self):
         data, _, _ = make(self.paths)
         self.assertEqual([i for i in items_of(data, "proposal") if "PLN-0003" in i["detail"] or "PLN-0004 " in i["detail"][-40:]

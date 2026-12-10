@@ -774,3 +774,7 @@ F3. **Plural.** `phase.noun(n, word)` writes a count with its noun (`1 issue for
     verbs of those sentences agree with it. The same was done for the other gaps and assumptions that write a count.
 F4. **Order.** Items of one library are written by the number of their lead's ID (`LED-0010` before `LED-0016`), new and carried alike, each lead
     followed by its steps and proposals. The shipped examples did not hold any of these cases, so they are byte-for-byte as before.
+
+## Version 0.2.3
+
+Date: 2026-12-10. A measure scored with nothing noted is named in its gap line by its row ID and its name (`M-01 (PLN-0004): no-value, and nothing was noted about why.`), is one gap for each measure and is never pooled with others, and a measure scored `not-met` says `not-met` rather than `not done`. The gaps about items are as they were; the other sentences about a row or a measure already name it.

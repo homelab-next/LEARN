@@ -183,7 +183,7 @@ A gap that says the same about several items is ONE gap with `items` (the IDs, p
 
 | Gap ID | Says | `items` |
 |---|---|---|
-| `GAP-why-not-done`, `GAP-why-partly`, ... | `Not done, and nothing was noted about why.` (one item alone: `GAP-why-<library>-<item>`, with the item in its text) | the items |
+| `GAP-why-not-done`, `GAP-why-partly`, ... | `Not done, and nothing was noted about why.` (one item alone: `GAP-why-<library>-<item>`, with the item in its text; a measure is never pooled: `<row ID> (<name>): <score>, and nothing was noted about why.`) | the items |
 | `GAP-changed` | the items read differently now from the items that were scored | the items |
 | `GAP-guide-changed` | the guide rows the items were scored on read differently now | the items |
 | `GAP-lane-<library>-<item>` | the ledger scores a step `not-done`, `partly` or the like and the plan lists it under `Already done by record` (a step scored `done-differently` is no disagreement: it counts as done, E6) | |
