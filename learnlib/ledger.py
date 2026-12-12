@@ -86,9 +86,21 @@ class Row:
 
 
 class Ledger:
-    def __init__(self, made_at, by, guide, rows, bad, unknown_keys=(), unplanned=0):
+    def __init__(self, made_at, by, guide, rows, bad, unknown_keys=(), unplanned=0, replace_notes=()):
         self.made_at, self.by, self.guide, self.rows, self.bad = made_at, by, guide, rows, bad
+        self.unplanned_ids = []                         # the row IDs of the unplanned rows that name no item
+        self.replace_notes = list(replace_notes)        # a `replaces` that was not honoured: both rows are kept
         self.unknown_keys, self.unplanned = sorted(unknown_keys), unplanned
+
+    def hold_to_guide(self, holds):
+        """A row ID the guide holds is a row of the guide, never unplanned: such a row is left out and said (its item is unnamed), not counted
+        as work no plan asked for. Returns the row IDs so treated."""
+        wrong = [i for i in self.unplanned_ids if holds(i)]
+        if wrong:
+            self.unplanned_ids = [i for i in self.unplanned_ids if i not in wrong]
+            self.unplanned -= len(wrong)
+            self.bad += [f"{i}: marked unplanned, but the guide holds this row, so it is a row of the plan with no item named; left out" for i in wrong]
+        return wrong
 
     @property
     def items(self):
@@ -183,10 +195,42 @@ def read(value):
         kept.append(row)
     if len(rows) > ROWS_CAP:
         bad.append(f"cut: {len(rows) - ROWS_CAP} rows after the first {ROWS_CAP} were not read")
-    replaced = {r.replaces for r in kept if r.replaces}
-    live = []
+    # `replaces` is honoured only for a row of the same `row` ID (the rule EVAL's check holds a ledger to): anything else is kept and noted
+    bykey, unique, notes = {}, [], []
     for row in kept:
-        if row.called in replaced:
+        if row.called in bykey:
+            bad.append(f"{row.row}: the key {row.called} is used twice, the later row is left out")
+            continue
+        bykey[row.called] = row
+        unique.append(row)
+    edge = {}
+    for row in unique:
+        if not row.replaces:
+            continue
+        target = bykey.get(row.replaces)
+        if target is None:
+            notes.append(f"{row.row}: replaces {row.replaces}, which is no row's key in the ledger; nothing is set aside")
+        elif target is row:
+            notes.append(f"{row.row}: a row cannot replace itself; nothing is set aside")
+        elif target.row != row.row:
+            notes.append(f"{row.row}: replaces {row.replaces}, a row of {target.row}, another guide row; both rows are kept")
+        else:
+            edge[id(row)] = target
+    cyclic = set()
+    for row in unique:
+        walk, here = [], row
+        while id(here) in edge and id(here) not in cyclic and all(here is not w for w in walk):
+            walk.append(here)
+            here = edge[id(here)]
+        if any(here is w for w in walk):
+            cyclic |= {id(w) for w in walk[[i for i, w in enumerate(walk) if w is here][0]:]}
+    for row in unique:
+        if id(row) in cyclic:
+            notes.append(f"{row.row}: its replacements form a cycle; nothing is set aside")
+    replaced = {id(t) for k, t in edge.items() if k not in cyclic}
+    live = []
+    for row in unique:
+        if id(row) in replaced:
             continue                                    # a correction names it: the earlier row is set aside
         if (row.row, row.listed) in seen:
             bad.append(f"{row.row}: the ID is used twice, the later row is left out")
@@ -194,6 +238,9 @@ def read(value):
         seen.add((row.row, row.listed))
         live.append(row)
     planned = [r for r in live if r.item]
+    unplanned_ids = [r.row for r in live if not r.item]
     plain = {k for k in unknown if carriable(k)}
-    return Ledger(made_at, _text(value.get("by")), guide, planned, bad, plain | ({"(more keys that are not plain words)"} if plain != unknown else set()),
-                  len(live) - len(planned)), None
+    got = Ledger(made_at, _text(value.get("by")), guide, planned, bad, plain | ({"(more keys that are not plain words)"} if plain != unknown else set()),
+                  len(live) - len(planned), notes)
+    got.unplanned_ids = unplanned_ids
+    return got, None

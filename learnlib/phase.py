@@ -244,6 +244,7 @@ class Held:
         self._own()
         self._ledgers()
         self._documents()
+        self._hold_ledger_to_guide()
         self._records()
         self._snapshots()
 
@@ -276,10 +277,22 @@ class Held:
                          + "; ".join(self.ledger.bad[:3]), "correct those rows in the ledger", GUIDE)
             if fault:
                 self.ctx.skip(self.ledger_input, "cut: only the first rows of the ledger were read", True)
+        if self.ledger and self.ledger.replace_notes:
+            n = self.ledger.replace_notes
+            self.ctx.gap("GAP-ledger-replaces", f"{noun(len(n), 'correction')} in {self.ledger_input.name} {'was' if len(n) == 1 else 'were'} not honoured, and every row it names is kept: "
+                         + "; ".join(n[:3]), "make each correction name a row of the same guide row, once", GUIDE)
         if self.ledger and self.ledger.intent_odd:
             self.ctx.gap("GAP-ledger-intent", f"{noun(len(self.ledger.intent_odd), 'row')} of {self.ledger_input.name} {'carries' if len(self.ledger.intent_odd) == 1 else 'carry'} an intent that is none of the four "
                          f"words, so {'it is' if len(self.ledger.intent_odd) == 1 else 'they are'} read with no intent grade.", "correct the intent of each row in the ledger", GUIDE)
             self.ctx.gaps["GAP-ledger-intent"]["items"] = self.ledger.intent_odd[:50]
+
+    def _hold_ledger_to_guide(self):
+        if self.ledger is None or self.guide is None:
+            return
+        wrong = self.ledger.hold_to_guide(self.guide_holds)
+        if wrong:
+            self.ctx.gap("GAP-ledger-unplanned", f"{noun(len(wrong), 'row')} of {self.ledger_input.name} {'is' if len(wrong) == 1 else 'are'} marked unplanned and yet {'is' if len(wrong) == 1 else 'are'} "
+                         f"{'a row' if len(wrong) == 1 else 'rows'} of the guide, with no item named, so {'it is' if len(wrong) == 1 else 'they are'} left out: " + "; ".join(wrong[:3]), "name the item of each row, or take off `unplanned`", GUIDE)
 
     def _documents(self):
         every = [i for i in self.loaded._all() if i.kind == "document"]

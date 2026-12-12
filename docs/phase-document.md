@@ -190,6 +190,8 @@ A gap that says the same about several items is ONE gap with `items` (the IDs, p
 | `GAP-plan-<library>` | the plan of that library was not handed in (said only where NO document of the library was handed in: a ledger row for a measure, which the plan does not hold as an item, is no missing plan) | |
 | `GAP-rows-unknown` | N ledger rows are left unknown with nothing behind them | the items |
 | `GAP-intent-cannot-tell` | `The intent could not be graded for these.` (hand in the goal document or the outcome) | the items |
+| `GAP-ledger-replaces` | a correction names a row that is missing, itself, a row of another guide row, or is in a cycle: it sets nothing aside and every row is kept | |
+| `GAP-ledger-unplanned` | a ledger row is marked `unplanned` with no item, yet the guide holds its row ID: it is left out, not counted as unplanned work | |
 | `GAP-ledger-intent` | rows carry an intent that is none of the four words, read with no grade | the row IDs |
 
 ## What a ledger says about the hash
