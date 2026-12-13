@@ -60,3 +60,5 @@ No network contact, no credentials, no change to any system. It reads no clock (
 - `docs/context.md`: the private overlay; `docs/testing.md`: the tests; `NOTICE`: the third-party names used
 
 Tests: `python3 -m unittest discover -t . -s tests`
+
+Before a push: `tools/check` (leak scan, copies, the suite); `tools/install-prepush-hook.sh` runs it on every push.
